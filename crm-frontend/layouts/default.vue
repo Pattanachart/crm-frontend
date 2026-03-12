@@ -1,7 +1,15 @@
 <template>
   <div class="crm-layout">
+    <!-- ── Mobile Overlay Backdrop ──────────────────────────── -->
+    <Transition name="fade">
+      <div v-if="mobileMenuOpen" class="mobile-backdrop" @click="mobileMenuOpen = false" aria-hidden="true" />
+    </Transition>
+
     <!-- ── Sidebar ─────────────────────────────────────────── -->
-    <aside class="crm-sidebar" :class="{ collapsed: sidebarCollapsed }">
+    <aside class="crm-sidebar" :class="{
+      collapsed: sidebarCollapsed,
+      'mobile-open': mobileMenuOpen
+    }">
       <!-- Logo -->
       <div class="sidebar-logo">
         <div class="logo-icon">
@@ -17,12 +25,19 @@
           </svg>
         </div>
         <span v-if="!sidebarCollapsed" class="logo-text">SolutionCRM</span>
+        <!-- Mobile Close Button -->
+        <button class="mobile-close-btn" @click="mobileMenuOpen = false" aria-label="Close menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <!-- Nav Items -->
       <nav class="sidebar-nav">
         <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav-item" active-class="nav-item--active"
-          :exact="item.to === '/'">
+          :exact="item.to === '/'" @click="mobileMenuOpen = false">
           <component :is="CRMIcons[item.iconKey]" class="nav-icon-svg" aria-hidden="true" />
           <span v-if="!sidebarCollapsed" class="nav-label">{{ item.label }}</span>
           <!-- Tooltip เมื่อ collapsed -->
@@ -44,6 +59,13 @@
       <!-- Header -->
       <header class="crm-header">
         <div class="header-left">
+          <!-- Hamburger Button (Mobile only) -->
+          <button class="hamburger-btn" @click="mobileMenuOpen = true" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round">
+              <path d="M3 12h18M3 6h18M3 18h18" />
+            </svg>
+          </button>
           <h2 class="page-title">{{ currentPageTitle }}</h2>
           <div class="breadcrumb" v-if="breadcrumbs.length > 1">
             <span v-for="(crumb, i) in breadcrumbs" :key="crumb">
@@ -53,7 +75,7 @@
           </div>
         </div>
         <div class="header-right">
-          <!-- Search -->
+          <!-- Search (hidden on small mobile) -->
           <div class="header-search">
             <CRMIcons.Search class="search-icon-svg" aria-hidden="true" />
             <input type="text" placeholder="Search clients..." class="search-input" />
@@ -88,24 +110,58 @@
 
       <!-- Page Content -->
       <main class="crm-content">
-        <slot />
+        <GlobalLoadingBar ref="loadingBar" />
+        <Suspense>
+          <template #default>
+            <slot />
+          </template>
+
+          <template #fallback>
+            <component :is="routeSkeletonComponent" />
+          </template>
+        </Suspense>
       </main>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { NAV_ITEMS } from '~/constants'
-import { CRMIcons } from '~/components/icons/crm-icons'
+import { NAV_ITEMS } from '@/shared/constants'
+import { CRMIcons } from '@/components/icons/crm-icons'
 
 const router = useRouter()
 const route = useRoute()
 const colorMode = useColorMode()
 
 const sidebarCollapsed = ref(false)
+const mobileMenuOpen = ref(false)
 const notificationCount = ref(7)
+const loadingBar = ref()
 
 const navItems = NAV_ITEMS
+
+// Close mobile menu on route change
+watch(() => route.path, () => {
+  mobileMenuOpen.value = false
+})
+
+// Close mobile menu on escape key
+onMounted(() => {
+  const { $loadingBar } = useNuxtApp()
+  $loadingBar.value = loadingBar.value
+
+  const onKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') mobileMenuOpen.value = false
+  }
+  window.addEventListener('keydown', onKeydown)
+  onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+})
+
+// Meta-based skeleton detection
+const routeSkeletonComponent = computed(() => {
+  const skeletonType = route.meta.skeleton
+  return skeletonType ? `${skeletonType}` : 'RouteSkeleton'
+})
 
 const currentPageTitle = computed(() => {
   const matched = navItems.find(n => {
@@ -132,6 +188,22 @@ const breadcrumbs = computed(() => {
   overflow: hidden;
 }
 
+/* ── Mobile Backdrop ───────────────────────────────────────── */
+.mobile-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 49;
+  backdrop-filter: blur(2px);
+}
+
+@media (max-width: 768px) {
+  .mobile-backdrop {
+    display: block;
+  }
+}
+
 /* ── Sidebar ───────────────────────────────────────────────── */
 .crm-sidebar {
   width: 240px;
@@ -139,7 +211,7 @@ const breadcrumbs = computed(() => {
   @apply bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800;
   display: flex;
   flex-direction: column;
-  transition: width 0.3s ease, min-width 0.3s ease;
+  transition: width 0.3s ease, min-width 0.3s ease, transform 0.3s ease;
   overflow: hidden;
   z-index: 50;
 }
@@ -147,6 +219,24 @@ const breadcrumbs = computed(() => {
 .crm-sidebar.collapsed {
   width: 68px;
   min-width: 68px;
+}
+
+/* Mobile: Sidebar hidden by default, slides in as overlay */
+@media (max-width: 768px) {
+  .crm-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 280px !important;
+    min-width: 280px !important;
+    transform: translateX(-100%);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+  }
+
+  .crm-sidebar.mobile-open {
+    transform: translateX(0);
+  }
 }
 
 /* Logo */
@@ -177,6 +267,32 @@ const breadcrumbs = computed(() => {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  flex: 1;
+}
+
+/* Mobile close button (visible inside sidebar on mobile) */
+.mobile-close-btn {
+  display: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  @apply bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400;
+  transition: all 0.2s;
+}
+
+.mobile-close-btn:hover {
+  @apply bg-slate-200 dark:bg-slate-700;
+}
+
+@media (max-width: 768px) {
+  .mobile-close-btn {
+    display: flex;
+  }
 }
 
 /* Nav */
@@ -253,6 +369,13 @@ const breadcrumbs = computed(() => {
   justify-content: flex-end;
 }
 
+/* Hide collapse button on mobile */
+@media (max-width: 768px) {
+  .sidebar-footer {
+    display: none;
+  }
+}
+
 .collapse-btn {
   @apply bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700;
   width: 32px;
@@ -276,6 +399,7 @@ const breadcrumbs = computed(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-width: 0;
   @apply bg-slate-50 dark:bg-slate-950;
 }
 
@@ -293,10 +417,55 @@ const breadcrumbs = computed(() => {
   z-index: 40;
 }
 
+@media (max-width: 768px) {
+  .crm-header {
+    padding: 0 16px;
+    gap: 8px;
+  }
+}
+
+/* Hamburger Button (desktop: hidden, mobile: visible) */
+.hamburger-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  @apply bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-300;
+}
+
+.hamburger-btn:hover {
+  @apply bg-slate-200 dark:bg-slate-700;
+}
+
+@media (max-width: 768px) {
+  .hamburger-btn {
+    display: flex;
+  }
+}
+
 .header-left {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Stack title and breadcrumb vertically inside header-left */
+.header-left> :not(.hamburger-btn) {
+  display: flex;
   flex-direction: column;
-  justify-content: center;
+}
+
+.header-left .page-title-group {
+  display: flex;
+  flex-direction: column;
 }
 
 .page-title {
@@ -305,6 +474,15 @@ const breadcrumbs = computed(() => {
   @apply text-slate-900 dark:text-slate-100;
   margin: 0;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+  .page-title {
+    font-size: 15px;
+  }
 }
 
 .breadcrumb {
@@ -321,6 +499,13 @@ const breadcrumbs = computed(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .header-right {
+    gap: 6px;
+  }
 }
 
 /* Search */
@@ -333,6 +518,19 @@ const breadcrumbs = computed(() => {
   padding: 8px 14px;
   width: 240px;
   transition: all 0.2s;
+}
+
+/* Hide search on small screens */
+@media (max-width: 640px) {
+  .header-search {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .header-search {
+    width: 180px;
+  }
 }
 
 .header-search:focus-within {
@@ -373,6 +571,14 @@ const breadcrumbs = computed(() => {
   font-size: 16px;
   position: relative;
   transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 .badge-dot {
@@ -391,6 +597,11 @@ const breadcrumbs = computed(() => {
   padding: 0 3px;
 }
 
+/* Theme toggle */
+.theme-toggle {
+  flex-shrink: 0;
+}
+
 /* User Avatar */
 .user-avatar {
   width: 36px;
@@ -407,6 +618,13 @@ const breadcrumbs = computed(() => {
   flex-shrink: 0;
 }
 
+@media (max-width: 480px) {
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 /* ── Content ────────────────────────────────────────────────── */
 .crm-content {
   flex: 1;
@@ -414,6 +632,18 @@ const breadcrumbs = computed(() => {
   padding: 24px;
   scrollbar-width: thin;
   scrollbar-color: rgba(99, 102, 241, 0.3) transparent;
+}
+
+@media (max-width: 768px) {
+  .crm-content {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .crm-content {
+    padding: 12px;
+  }
 }
 
 .crm-content::-webkit-scrollbar {
@@ -427,5 +657,16 @@ const breadcrumbs = computed(() => {
 .crm-content::-webkit-scrollbar-thumb {
   background: rgba(99, 102, 241, 0.3);
   border-radius: 3px;
+}
+
+/* ── Transitions ────────────────────────────────────────────── */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

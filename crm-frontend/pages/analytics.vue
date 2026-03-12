@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { CRMIcons } from '~/components/icons/crm-icons'
+import { CRMIcons } from '@/components/icons/crm-icons'
 definePageMeta({ layout: 'default' })
 useHead({ title: 'Analytics — SolutionCRM' })
 </script>

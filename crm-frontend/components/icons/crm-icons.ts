@@ -11,6 +11,7 @@ import {
   CheckSquare,
   Mail,
   TrendingUp,
+  TrendingDown,
   BarChart3,
 
   // CRUD Actions
@@ -140,6 +141,9 @@ export const CRMIcons = {
   Logout: LogOut,
   Sun: Sun,
   Moon: Moon,
+  ChevronRight: ChevronRight,
+  TrendingUp: TrendingUp,
+  TrendingDown: TrendingDown,
 } as const;
 
 // ── Type helper for icon keys ────────────────────────────

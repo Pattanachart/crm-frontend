@@ -57,10 +57,11 @@
                             @click="header.column.getToggleSortingHandler()?.($event)">
                             <div class="th-content">
                                 <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
-                                <span v-if="header.column.getCanSort()" class="sort-icon">
-                                    <component :is="header.column.getIsSorted() === 'asc' ? CRMIcons.SortAsc
-                                        : header.column.getIsSorted() === 'desc' ? CRMIcons.SortDesc
-                                            : CRMIcons.Sort" class="w-3 h-3" aria-hidden="true" />
+                                <span v-if="isMounted && header.column.getCanSort()" class="sort-icon">
+                                    <CRMIcons.SortAsc v-if="header.column.getIsSorted() === 'asc'" class="w-3 h-3" />
+                                    <CRMIcons.SortDesc v-else-if="header.column.getIsSorted() === 'desc'"
+                                        class="w-3 h-3" />
+                                    <CRMIcons.Sort v-else class="w-3 h-3" />
                                 </span>
                             </div>
                         </th>
@@ -68,16 +69,19 @@
                 </thead>
                 <tbody>
                     <!-- Loading Rows -->
-                    <tr v-if="loading" v-for="i in 8" :key="i" class="skeleton-row">
-                        <td v-for="j in columns.length" :key="j">
-                            <div class="skeleton-bar" :style="{ width: (Math.random() * 30 + 50) + '%' }" />
-                        </td>
-                    </tr>
+                    <template v-if="loading">
+                        <tr v-for="i in 8" :key="i" class="skeleton-row">
+                            <td v-for="j in columns.length" :key="j">
+                                <div class="skeleton-bar" style="width: 70%" />
+                            </td>
+                        </tr>
+                    </template>
                     <!-- Data Rows -->
                     <template v-else>
-                        <tr v-for="row in table.getRowModel().rows" :key="row.id" class="data-row"
-                            @click="navigateToClient(row.original.id)">
-                            <td v-for="cell in row.getVisibleCells()" :key="cell.id">
+                        <tr v-for="row in table.getRowModel().rows" :key="row.id"
+                            class="data-row" @click="navigateToClient(row.original.id)">
+                            <td v-for="cell in row.getVisibleCells()" :key="cell.id"
+                                :style="{ width: `${cell.column.getSize()}px` }">
                                 <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
                             </td>
                         </tr>
@@ -134,74 +138,89 @@ import {
     FlexRender,
 } from '@tanstack/vue-table'
 import type { SortingState } from '@tanstack/vue-table'
-import { SEGMENT_CONFIG, STATUS_CONFIG, RISK_PROFILES } from '~/constants'
-import { formatAUM, formatNumber } from '~/utils/formatCurrency'
-import { formatDate, formatRelative } from '~/utils/formatDate'
-import type { ClientListItem } from '~/types/client'
-import { CRMIcons } from '~/components/icons/crm-icons'
+import { SEGMENT_CONFIG, RISK_PROFILES } from '@/shared/constants'
+import { STATUS_CONFIG } from '@/shared/constants/status'
+import { formatAUM } from '@/shared/utils/formatCurrency'
+import { formatRelative } from '@/shared/utils/formatDate'
+import type { ClientListItem } from '@/features/clients/types'
+import { CRMIcons } from '@/components/icons/crm-icons'
+import { useClientStore } from '@/features/clients/store/clientStore'
 
-// ── Mock data (swap with store/composable when API ready) ──
-const CLIENT_NAMES: string[] = ['สมชาย อยู่ดีมีสุข', 'นภา เจริญสุข', 'วิทยา ทองดี', 'อรุณี สดใส', 'พิทยา มณีรัตน์', 'ศิริพร รักไทย', 'ธนา ศักดิ์ดี', 'มาลี ใจดี', 'ประสิทธิ์ เลิศกุล', 'วันชัย สุขสบาย']
-const RM_NAMES: string[] = ['RM Team A', 'RM Team B', 'RM Team C']
+// Resolve Nuxt components for use in h() function
+const Badge = resolveComponent('Badge')
+const ClientOnly = resolveComponent('ClientOnly')
 
-const MOCK_CLIENTS: ClientListItem[] = Array.from({ length: 54 }, (_, i) => {
-    const segs = ['Retail', 'HNW', 'UHNW', 'Institutional'] as const
-    const stats = ['Active', 'Active', 'Active', 'Inactive', 'Prospect'] as const
-    const risks = ['Conservative', 'Moderate', 'Growth', 'Aggressive'] as const
-    const seg = segs[i % segs.length]
-    return {
-        id: `c${i + 1}`,
-        clientCode: `C-${String(100001 + i).slice(1)}`,
-        fullName: CLIENT_NAMES[i % CLIENT_NAMES.length] as string,
-        email: `client${i + 1}@example.com`,
-        phone: `08${String(10000000 + i).slice(1)}`,
-        segment: seg,
-        status: stats[i % stats.length],
-        riskProfile: risks[i % risks.length],
-        aum: seg === 'Institutional' ? 80_000_000 + i * 5_000_000
-            : seg === 'UHNW' ? 6_000_000 + i * 500_000
-                : seg === 'HNW' ? 600_000 + i * 50_000
-                    : 50_000 + i * 5_000,
-        portfolioCount: 1 + (i % 5),
-        relationshipManagerName: RM_NAMES[i % RM_NAMES.length] as string,
-        lastContactDate: new Date(Date.now() - Math.random() * 30 * 86400000).toISOString(),
-        createdAt: new Date(Date.now() - Math.random() * 365 * 86400000).toISOString(),
-    } as ClientListItem
-})
+// ── Store ──────────────────────────────────────────────────
+const clientStore = useClientStore()
+const {
+    clients: tableData,
+    loading,
+    total,
+    totalPages: pageCount,
+    page: currentPage,
+    filters
+} = storeToRefs(clientStore)
 
-// ── State ──────────────────────────────────────────────────
-const router = useRouter()
+// ── Local Filters (Sync with Store) ────────────────────────
 const globalFilter = ref('')
 const segmentFilter = ref('')
 const statusFilter = ref('')
 const riskFilter = ref('')
 const sorting = ref<SortingState>([{ id: 'aum', desc: true }])
-const currentPage = ref(1)
 const pageSize = ref(20)
-const loading = ref(false)
 
-// ── Filtered data ──────────────────────────────────────────
-const tableData = computed(() => {
-    let data = [...MOCK_CLIENTS]
-    const q = globalFilter.value.toLowerCase()
-    if (q) data = data.filter(c =>
-        c.fullName.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.clientCode.toLowerCase().includes(q) ||
-        c.phone.includes(q)
-    )
-    if (segmentFilter.value) data = data.filter(c => c.segment === segmentFilter.value)
-    if (statusFilter.value) data = data.filter(c => c.status === statusFilter.value)
-    if (riskFilter.value) data = data.filter(c => c.riskProfile === riskFilter.value)
-    return data
+// ── Lifecycle ──────────────────────────────────────────────
+const isMounted = ref(false)
+onMounted(() => {
+    isMounted.value = true
+    fetchData()
 })
 
-const total = computed(() => tableData.value.length)
-const pageCount = computed(() => Math.ceil(total.value / pageSize.value))
-const pagedData = computed(() => {
-    const start = (currentPage.value - 1) * pageSize.value
-    return tableData.value.slice(start, start + pageSize.value)
-})
+// ── Actions ────────────────────────────────────────────────
+const router = useRouter()
+
+async function fetchData(targetPage?: number) {
+    await clientStore.fetchClients({
+        search: globalFilter.value,
+        segment: segmentFilter.value,
+        status: statusFilter.value,
+        riskProfile: riskFilter.value,
+        page: targetPage ?? currentPage.value,
+        limit: pageSize.value,
+        sortBy: sorting.value[0]?.id || 'createdAt',
+        sortOrder: sorting.value[0]?.desc ? 'desc' : 'asc'
+    })
+}
+
+function navigateToClient(id: string) {
+    router.push(`/clients/${id}`)
+}
+
+let searchDebounce: ReturnType<typeof setTimeout>
+function onSearch() {
+    clearTimeout(searchDebounce)
+    searchDebounce = setTimeout(() => {
+        fetchData(1) // Reset to page 1 on search
+    }, 350)
+}
+
+function clearSearch() {
+    globalFilter.value = ''
+    fetchData(1) // Reset to page 1
+}
+
+function applyFilters() {
+    fetchData(1) // Reset to page 1
+}
+
+async function goToPage(p: number) {
+    const targetPage = Math.max(1, Math.min(p, pageCount.value))
+    await fetchData(targetPage)
+}
+
+function changePageSize() {
+    fetchData(1) // Reset to page 1
+}
 
 // ── Columns ────────────────────────────────────────────────
 const ch = createColumnHelper<ClientListItem>()
@@ -259,7 +278,10 @@ const columns = [
     ch.accessor('aum', {
         header: 'AUM',
         size: 130,
-        cell: info => h('span', { class: 'aum-cell' }, formatAUM(info.getValue())),
+        cell: info => h(ClientOnly, null, {
+            default: () => h('span', { class: 'aum-cell' }, formatAUM(info.getValue())),
+            fallback: () => h('span', { class: 'aum-cell' }, '...')
+        }),
     }),
     ch.accessor('portfolioCount', {
         header: 'Portfolios',
@@ -269,7 +291,10 @@ const columns = [
     ch.accessor('lastContactDate', {
         header: 'Last Contact',
         size: 120,
-        cell: info => h('span', { class: 'date-cell' }, formatRelative(info.getValue())),
+        cell: info => h(ClientOnly, null, {
+            default: () => h('span', { class: 'date-cell' }, formatRelative(info.getValue())),
+            fallback: () => h('span', { class: 'date-cell' }, '...')
+        }),
     }),
     ch.display({
         id: 'actions',
@@ -287,45 +312,19 @@ const columns = [
 
 // ── TanStack Table ─────────────────────────────────────────
 const table = useVueTable({
-    get data() { return pagedData.value },
+    get data() { return tableData.value },
     columns,
     state: { get sorting() { return sorting.value } },
     onSortingChange: (updater) => {
         sorting.value = typeof updater === 'function' ? updater(sorting.value) : updater
+        fetchData() // Re-fetch on sort
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
     manualFiltering: true,
+    manualSorting: true,
 })
-
-// ── Actions ────────────────────────────────────────────────
-function navigateToClient(id: string) {
-    router.push(`/clients/${id}`)
-}
-
-let searchDebounce: ReturnType<typeof setTimeout>
-function onSearch() {
-    clearTimeout(searchDebounce)
-    searchDebounce = setTimeout(() => { currentPage.value = 1 }, 350)
-}
-
-function clearSearch() {
-    globalFilter.value = ''
-    currentPage.value = 1
-}
-
-function applyFilters() {
-    currentPage.value = 1
-}
-
-function goToPage(p: number) {
-    currentPage.value = Math.max(1, Math.min(p, pageCount.value))
-}
-
-function changePageSize() {
-    currentPage.value = 1
-}
 
 // ── Visible page buttons ───────────────────────────────────
 const visiblePages = computed(() => {
@@ -345,16 +344,18 @@ const visiblePages = computed(() => {
 })
 </script>
 
+
 <style scoped>
 /* ── Wrap ─────────────────────────────────────────────────── */
 .client-table-wrap {
     display: flex;
     flex-direction: column;
     gap: 0;
-    @apply bg-white border-slate-200 dark:bg-slate-900/50 dark:border-slate-800;
-    border: 1px solid;
-    border-radius: 16px;
+    @apply bg-white dark:bg-slate-900/60;
+    border: none;
+    border-radius: 20px;
     overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 /* ── Toolbar ─────────────────────────────────────────────── */
@@ -362,22 +363,23 @@ const visiblePages = computed(() => {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px;
-    @apply border-b border-slate-200 dark:border-slate-800;
+    padding: 14px 18px;
+    @apply border-b border-slate-100 dark:border-slate-800/70;
     border-bottom-width: 1px;
     flex-wrap: wrap;
+    @apply bg-slate-50/50 dark:bg-slate-900/30;
 }
 
 .search-box {
     display: flex;
     align-items: center;
     gap: 8px;
-    @apply bg-slate-50 border-slate-200 dark:bg-slate-900/50 dark:border-slate-800;
+    @apply bg-white border-slate-200 dark:bg-slate-800/50 dark:border-slate-700;
     border: 1px solid;
     border-radius: 10px;
     padding: 8px 12px;
-    width: 280px;
-    transition: border-color 0.2s;
+    width: 260px;
+    transition: all 0.2s;
 }
 
 .search-box:focus-within {
@@ -427,12 +429,14 @@ const visiblePages = computed(() => {
 }
 
 .select-filter {
-    @apply bg-slate-50 border-slate-200 text-slate-700 dark:bg-slate-900/50 dark:border-slate-800 dark:text-slate-300;
+    @apply bg-white border-slate-200 text-slate-700 dark:bg-slate-800/50 dark:border-slate-700 dark:text-slate-300;
+    border: 1px solid;
     font-size: 12px;
     padding: 8px 12px;
     border-radius: 10px;
     outline: none;
     cursor: pointer;
+    transition: border-color 0.2s;
 }
 
 .select-filter:hover {
@@ -512,14 +516,18 @@ const visiblePages = computed(() => {
 
 /* Rows */
 .data-row {
-    @apply border-b border-slate-100 dark:border-slate-800;
+    @apply border-b border-slate-100 dark:border-slate-800/60;
     border-bottom-width: 1px;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: all 0.15s;
 }
 
 .data-row:hover {
-    @apply bg-indigo-50 dark:bg-indigo-900/20;
+    @apply bg-indigo-50/60 dark:bg-indigo-950/20;
+}
+
+.data-row:hover .name-primary {
+    @apply text-indigo-600 dark:text-indigo-400;
 }
 
 .data-row:last-child {
@@ -648,9 +656,9 @@ const visiblePages = computed(() => {
 }
 
 .empty-content p {
-    font-size: 14px;
-    font-weight: 600;
-    @apply text-slate-600 dark:text-slate-400;
+    font-size: 15px;
+    font-weight: 700;
+    @apply text-slate-700 dark:text-slate-300;
     margin: 0;
 }
 
@@ -664,11 +672,12 @@ const visiblePages = computed(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
-    @apply border-t border-slate-200 dark:border-slate-800;
+    padding: 12px 18px;
+    @apply border-t border-slate-100 dark:border-slate-800/70;
     border-top-width: 1px;
     flex-wrap: wrap;
     gap: 8px;
+    @apply bg-slate-50/50 dark:bg-slate-900/30;
 }
 
 .page-info {

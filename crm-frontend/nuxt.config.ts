@@ -16,13 +16,29 @@ export default defineNuxtConfig({
       extensions: [".vue"],
       pathPrefix: false,
     },
+    {
+      path: "~/features",
+      extensions: [".vue"],
+      pathPrefix: false,
+    },
     "~/components",
   ],
+
+  imports: {
+    dirs: [
+      "features/*/composables",
+      "features/*/store",
+      "shared/utils",
+      "shared/constants", // AUTH_TOKEN_KEY etc.
+      "stores",           // authStore, and future global stores
+    ],
+  },
 
   // ── Runtime Config ─────────────────────────────────────────
   runtimeConfig: {
     public: {
       apiUrl: process.env.NUXT_PUBLIC_API_URL || "http://localhost:8080/api/v1",
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || "http://localhost:8080/api",
     },
   },
 
