@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { CRMIcons } from '@/components/icons/crm-icons'
+import { CRMIcons } from '@/components/common/icons'
 
 defineProps<{ mismatchCount: number }>()
 const emit = defineEmits<{ review: [] }>()

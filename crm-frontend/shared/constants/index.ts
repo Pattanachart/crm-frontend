@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { ClientSegment, RiskProfileLevel } from "~/features/clients/types";
-import type { CRMIconKey } from "~/components/icons/crm-icons";
+import type { CRMIconKey } from "@/components/common/icons";
 
 // ── AUM Tier Thresholds (THB) ────────────────────────────────
 export const AUM_TIERS = {

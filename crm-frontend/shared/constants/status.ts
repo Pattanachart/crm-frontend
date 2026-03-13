@@ -1,5 +1,5 @@
 // Extracted from index.ts
-import type { CRMIconKey } from "~/components/icons/crm-icons";
+import type { CRMIconKey } from "@/components/common/icons";
 
 export const STATUS_CONFIG = {
   Active: { label: "Active", color: "#22c55e", bgColor: "#dcfce7" },

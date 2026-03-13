@@ -3,13 +3,13 @@
     <!-- ── Greeting Header ───────────────────────────────── -->
     <header class="dash-header">
       <div class="greeting-area">
-        <h1 class="greeting-text">
+        <h1 class="greeting-text text-slate-900 dark:text-white">
           {{ greetingPhrase }}, <span class="greeting-name">Team</span> 👋
         </h1>
         <ClientOnly>
-          <p class="greeting-sub">
+          <p class="greeting-sub text-slate-500 dark:text-slate-400">
             <span class="greeting-date">{{ formattedDate }}</span>
-            <span class="greeting-divider">·</span>
+            <span class="greeting-divider text-slate-300 dark:text-slate-700">·</span>
             <span class="greeting-stat" v-if="kpi">{{ kpi.totalClients.toLocaleString() }} clients under
               management</span>
           </p>
@@ -17,14 +17,14 @@
       </div>
       <div class="header-right">
         <ClientOnly>
-          <button class="btn-refresh-modern" @click="reload" :disabled="loading">
+          <button class="btn-refresh-modern bg-white border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:enabled:bg-indigo-50 hover:enabled:border-indigo-200 hover:enabled:text-indigo-600 dark:hover:enabled:bg-indigo-500/10 dark:hover:enabled:border-indigo-500/40 dark:hover:enabled:text-indigo-400" @click="reload" :disabled="loading">
             <CRMIcons.Refresh :class="['refresh-icon-modern', { spinning: loading }]" aria-hidden="true" />
             <span>Refresh</span>
           </button>
         </ClientOnly>
         <ClientOnly>
-          <span class="sync-badge" v-if="lastFetchedAt">
-            <span class="sync-dot" /> {{ formatRelative(lastFetchedAt.toISOString()) }}
+          <span class="sync-badge text-slate-400 dark:text-slate-500" v-if="lastFetchedAt">
+            <span class="sync-dot bg-emerald-400" /> {{ formatRelative(lastFetchedAt.toISOString()) }}
           </span>
         </ClientOnly>
       </div>
@@ -32,28 +32,28 @@
 
     <!-- ── Risk Alert Banner ──────────────────────────── -->
     <Transition name="slide-down">
-      <div v-if="kpi && kpi.riskMismatchCount > 0" class="alert-banner">
-        <div class="alert-icon-wrap">
+      <div v-if="kpi && kpi.riskMismatchCount > 0" class="alert-banner bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20">
+        <div class="alert-icon-wrap bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
           <CRMIcons.Warning class="w-4 h-4" aria-hidden="true" />
         </div>
         <div class="alert-content">
-          <span class="alert-text">
+          <span class="alert-text text-amber-800 dark:text-amber-200">
             <strong>{{ kpi.riskMismatchCount }} clients</strong> have risk profile mismatches requiring review
           </span>
         </div>
-        <button class="alert-action" @click="$router.push('/clients?filter=risk-mismatch')">
+        <button class="alert-action bg-amber-100 border-amber-300 text-amber-700 dark:bg-amber-500/20 dark:border-amber-500/30 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/30" @click="$router.push('/clients?filter=risk-mismatch')">
           Review Now
           <CRMIcons.ChevronRight class="w-3 h-3" aria-hidden="true" />
         </button>
-        <button class="alert-close" @click="dismissAlert" aria-label="Dismiss">×</button>
+        <button class="alert-close text-amber-400 dark:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-500/10" @click="dismissAlert" aria-label="Dismiss">×</button>
       </div>
     </Transition>
 
     <!-- ── Error State ─────────────────────────────── -->
-    <div v-if="error && !kpi" class="error-state" role="alert">
+    <div v-if="error && !kpi" class="error-state bg-red-50/50 border-red-200 dark:bg-red-500/5 dark:border-red-500/20" role="alert">
       <div class="error-icon-wrap">⚠️</div>
-      <p class="error-msg">{{ error }}</p>
-      <button class="btn-retry" @click="reload">Try Again</button>
+      <p class="error-msg text-red-600 dark:text-red-400">{{ error }}</p>
+      <button class="btn-retry bg-red-500 hover:bg-red-600 text-white" @click="reload">Try Again</button>
     </div>
 
     <!-- ── Dashboard Content ──────────────────────── -->
@@ -63,24 +63,24 @@
       <Suspense>
         <template #default>
           <div class="kpi-row">
-            <div v-for="card in kpiCards" :key="card.label" class="kpi-card-modern"
-              :class="{ 'kpi-card-featured': card.featured }">
+            <div v-for="card in kpiCards" :key="card.label" class="kpi-card-modern bg-white border-slate-200/80 dark:bg-slate-900/60 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-500/30"
+              :class="{ 'kpi-card-featured bg-gradient-to-br from-indigo-50/80 to-purple-50/60 border-indigo-200/60 dark:from-indigo-900/20 dark:to-purple-900/15 dark:border-indigo-500/25': card.featured }">
               <div class="kpi-top-modern">
                 <div class="kpi-icon-modern" :style="{ background: card.iconBg, color: card.iconColor }">
-                  <component :is="CRMIcons[card.iconKey]" class="w-5 h-5" aria-hidden="true" />
+                  <component :is="CRMIcons[card.iconKey as keyof typeof CRMIcons]" class="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div v-if="card.trend !== undefined" class="kpi-trend"
-                  :class="card.trend >= 0 ? 'trend-up' : 'trend-down'">
+                  :class="card.trend >= 0 ? 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10' : 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-500/10'">
                   <CRMIcons.TrendingUp v-if="card.trend >= 0" class="w-3 h-3" aria-hidden="true" />
                   <CRMIcons.TrendingDown v-else class="w-3 h-3" aria-hidden="true" />
                   {{ Math.abs(card.trend).toFixed(1) }}%
                 </div>
               </div>
-              <div class="kpi-value-modern">{{ card.displayValue }}</div>
-              <div class="kpi-label-modern">{{ card.label }}</div>
-              <div class="kpi-sub-modern" v-if="card.subtext">{{ card.subtext }}</div>
+              <div class="kpi-value-modern text-slate-900 dark:text-white">{{ card.displayValue }}</div>
+              <div class="kpi-label-modern text-slate-500 dark:text-slate-400">{{ card.label }}</div>
+              <div class="kpi-sub-modern text-slate-400 dark:text-slate-500" v-if="card.subtext">{{ card.subtext }}</div>
               <!-- Sparkline decoration -->
-              <svg v-if="card.featured" class="kpi-sparkline" viewBox="0 0 120 30" preserveAspectRatio="none">
+              <svg v-if="card.featured" class="kpi-sparkline text-indigo-500 dark:text-indigo-400" viewBox="0 0 120 30" preserveAspectRatio="none">
                 <path d="M0,28 L10,24 L20,25 L30,20 L40,22 L50,18 L60,15 L70,16 L80,10 L90,8 L100,5 L110,6 L120,2"
                   fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
                 <path
@@ -100,10 +100,10 @@
         <Suspense>
           <template #default>
             <div class="charts-row">
-              <div class="chart-card chart-main">
+              <div class="chart-card chart-main bg-white dark:bg-slate-900/60">
                 <DashboardAUMChart :data="aumHistory" />
               </div>
-              <div class="chart-card chart-side">
+              <div class="chart-card chart-side bg-white dark:bg-slate-900/60">
                 <DashboardClientSegmentation :segments="segments" />
               </div>
             </div>
@@ -126,29 +126,33 @@
         <Suspense>
           <template #default>
             <div class="bottom-row">
-              <div class="bottom-card">
+              <div class="bottom-card bg-white dark:bg-slate-900/60">
                 <DashboardUpcomingTasks :tasks="upcomingTasks" />
               </div>
-              <div class="bottom-card">
+              <div class="bottom-card bg-white dark:bg-slate-900/60">
                 <div class="activity-card-modern">
                   <div class="activity-header-modern">
-                    <h3 class="activity-title-modern">Portfolio Activity</h3>
-                    <span class="live-badge">
+                    <h3 class="activity-title-modern text-slate-900 dark:text-white">Portfolio Activity</h3>
+                    <span class="live-badge text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10">
                       <span class="live-dot" />
                       Live
                     </span>
                   </div>
-                  <div class="activity-feed">
+                    <div class="activity-feed">
                     <TransitionGroup name="feed">
-                      <div v-for="a in mockActivity" :key="a.id" class="feed-item">
+                      <div v-for="a in recentActivities" :key="a.id" class="feed-item hover:bg-slate-50 dark:hover:bg-white/5">
                         <div class="feed-icon" :style="{ background: a.iconBg }">
-                          <component :is="CRMIcons[a.iconKey]" class="w-4 h-4" aria-hidden="true" />
+                          <component :is="CRMIcons[a.iconKey as keyof typeof CRMIcons]" class="w-4 h-4" aria-hidden="true" />
                         </div>
                         <div class="feed-body">
-                          <p class="feed-desc">{{ a.desc }}</p>
-                          <span class="feed-time">{{ a.time }}</span>
+                          <p class="feed-desc text-slate-700 dark:text-slate-200">{{ a.desc }}</p>
+                          <span class="feed-time text-slate-400 dark:text-slate-500">{{ a.time }}</span>
                         </div>
-                        <span class="feed-amount" :class="'feed-' + a.type">{{ a.amount }}</span>
+                        <span class="feed-amount" :class="{
+                          'text-emerald-600 dark:text-emerald-400': a.type === 'pos',
+                          'text-red-500 dark:text-red-400': a.type === 'neg',
+                          'text-slate-500 dark:text-slate-400': a.type === 'neu'
+                        }">{{ a.amount }}</span>
                       </div>
                     </TransitionGroup>
                   </div>
@@ -175,7 +179,7 @@
 <script setup lang="ts">
 import { formatRelative } from '@/shared/utils/formatDate'
 import { formatAUM, formatNumber } from '@/shared/utils/formatCurrency'
-import { CRMIcons, type CRMIconKey } from '@/components/icons/crm-icons'
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
 
 // Import dashboard components
 import DashboardAUMChart from '~/features/dashboard/components/AUMChart.vue'
@@ -190,12 +194,12 @@ definePageMeta({
 useHead({ title: 'Dashboard — SolutionCRM' })
 
 // ── Composable ──────────────────────────────────
-const { kpi, segments, aumHistory, upcomingTasks, loading, error, lastFetchedAt, loadMock, refresh } = useDashboard()
+const { kpi, segments, aumHistory, upcomingTasks, recentActivities, loading, error, lastFetchedAt, refresh } = useDashboard()
 
-onMounted(() => loadMock())
+onMounted(() => refresh())
 
 async function reload() {
-  loadMock()
+  refresh(true)
 }
 
 // ── Alert dismiss ───────────────────────────────
@@ -272,16 +276,6 @@ const kpiCards = computed(() => [
     featured: false,
   },
 ])
-
-// ── Activity Feed ────────────────────────────────
-const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: string; amount: string; type: string; time: string }[] = [
-  { id: 1, iconKey: 'Subscription', iconBg: 'rgba(34,197,94,0.15)', desc: 'Subscription — LTF Growth Fund', amount: '+฿1.2M', type: 'pos', time: '2 min ago' },
-  { id: 2, iconKey: 'Redemption', iconBg: 'rgba(239,68,68,0.12)', desc: 'Redemption — Money Market Fund', amount: '-฿450K', type: 'neg', time: '18 min ago' },
-  { id: 3, iconKey: 'Switch', iconBg: 'rgba(99,102,241,0.15)', desc: 'Switch — Equity to Bond Fund', amount: '฿820K', type: 'neu', time: '1h ago' },
-  { id: 4, iconKey: 'Subscription', iconBg: 'rgba(34,197,94,0.15)', desc: 'Subscription — Global Tech Fund', amount: '+฿3.5M', type: 'pos', time: '2h ago' },
-  { id: 5, iconKey: 'Redemption', iconBg: 'rgba(239,68,68,0.12)', desc: 'Redemption — Property Fund', amount: '-฿780K', type: 'neg', time: '3h ago' },
-  { id: 6, iconKey: 'Subscription', iconBg: 'rgba(34,197,94,0.15)', desc: 'Subscription — Fixed Income Fund', amount: '+฿680K', type: 'pos', time: '4h ago' },
-]
 </script>
 
 <style scoped>
@@ -325,8 +319,9 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   font-weight: 800;
   letter-spacing: -0.5px;
   margin: 0;
-  @apply text-slate-900 dark:text-white;
 }
+
+/* @media (max-width: 640px) moved to Tailwind inline or handled below */
 
 @media (max-width: 640px) {
   .greeting-text {
@@ -347,11 +342,10 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   gap: 8px;
   margin: 6px 0 0;
   font-size: 13px;
-  @apply text-slate-500 dark:text-slate-400;
 }
 
 .greeting-divider {
-  @apply text-slate-300 dark:text-slate-700;
+  opacity: 0.5;
 }
 
 .header-right {
@@ -371,11 +365,9 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   cursor: pointer;
   transition: all 0.2s ease;
   border: 1px solid;
-  @apply bg-white border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300;
 }
 
 .btn-refresh-modern:hover:not(:disabled) {
-  @apply bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-500/10 dark:border-indigo-500/40 dark:text-indigo-400;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.12);
 }
@@ -396,14 +388,12 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  @apply text-slate-400 dark:text-slate-500;
 }
 
 .sync-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  @apply bg-emerald-400;
 }
 
 /* ── Alert Banner ────────────────────────────────────── */
@@ -415,7 +405,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   border-radius: 12px;
   margin-bottom: 24px;
   border: 1px solid;
-  @apply bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20;
 }
 
 .alert-icon-wrap {
@@ -426,12 +415,10 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  @apply bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400;
 }
 
 .alert-text {
   font-size: 13px;
-  @apply text-amber-800 dark:text-amber-200;
 }
 
 .alert-content {
@@ -450,11 +437,10 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
-  @apply bg-amber-100 border-amber-300 text-amber-700 dark:bg-amber-500/20 dark:border-amber-500/30 dark:text-amber-300;
 }
 
 .alert-action:hover {
-  @apply bg-amber-200 dark:bg-amber-500/30;
+  opacity: 0.9;
 }
 
 .alert-close {
@@ -469,11 +455,10 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   display: flex;
   align-items: center;
   justify-content: center;
-  @apply text-amber-400 dark:text-amber-500;
 }
 
 .alert-close:hover {
-  @apply bg-amber-100 dark:bg-amber-500/10;
+  opacity: 0.8;
 }
 
 /* ── Transition ──────────────────────────────────────── */
@@ -496,9 +481,8 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   justify-content: center;
   padding: 60px 24px;
   border-radius: 20px;
-  border: 1px dashed;
+  border: 1px solid;
   gap: 12px;
-  @apply bg-red-50/50 border-red-200 dark:bg-red-500/5 dark:border-red-500/20;
 }
 
 .error-icon-wrap {
@@ -507,7 +491,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
 
 .error-msg {
   font-size: 14px;
-  @apply text-red-600 dark:text-red-400;
 }
 
 .btn-retry {
@@ -518,11 +501,9 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   cursor: pointer;
   border: none;
   transition: all 0.15s;
-  @apply bg-red-500 text-white;
 }
 
 .btn-retry:hover {
-  @apply bg-red-600;
   transform: translateY(-1px);
 }
 
@@ -540,13 +521,11 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   flex-direction: column;
   gap: 12px;
   border: 1px solid;
-  @apply bg-white border-slate-100 dark:bg-slate-900/50 dark:border-slate-800;
 }
 
 .shimmer-bar {
   border-radius: 6px;
   animation: shimmer 1.5s ease-in-out infinite;
-  @apply bg-slate-200 dark:bg-slate-700;
 }
 
 .shimmer-bar.short {
@@ -618,7 +597,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   border: 1px solid;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: default;
-  @apply bg-white border-slate-200/80 dark:bg-slate-900/60 dark:border-slate-800;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -631,13 +609,10 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
 
 .kpi-card-modern:hover {
   transform: translateY(-3px);
-  @apply border-indigo-200 dark:border-indigo-500/30;
   box-shadow: 0 12px 32px rgba(99, 102, 241, 0.1), 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
-.kpi-card-featured {
-  @apply bg-gradient-to-br from-indigo-50/80 to-purple-50/60 border-indigo-200/60 dark:from-indigo-900/20 dark:to-purple-900/15 dark:border-indigo-500/25;
-}
+
 
 .kpi-top-modern {
   display: flex;
@@ -665,20 +640,13 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   border-radius: 20px;
 }
 
-.trend-up {
-  @apply text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10;
-}
 
-.trend-down {
-  @apply text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-500/10;
-}
 
 .kpi-value-modern {
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.5px;
   line-height: 1.1;
-  @apply text-slate-900 dark:text-white;
   font-feature-settings: 'tnum';
 }
 
@@ -686,13 +654,11 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   font-size: 13px;
   font-weight: 500;
   margin-top: 6px;
-  @apply text-slate-500 dark:text-slate-400;
 }
 
 .kpi-sub-modern {
   font-size: 11px;
   margin-top: 4px;
-  @apply text-slate-400 dark:text-slate-500;
 }
 
 .kpi-sparkline {
@@ -701,7 +667,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   right: 0;
   width: 50%;
   height: 35px;
-  @apply text-indigo-500 dark:text-indigo-400;
 }
 
 /* ── Chart Cards ──────────────────────────────────────── */
@@ -728,7 +693,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
 .chart-card {
   border-radius: 16px;
   border: none;
-  @apply bg-white dark:bg-slate-900/60;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
@@ -756,7 +720,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   border-radius: 16px;
   border: none;
   overflow: hidden;
-  @apply bg-white dark:bg-slate-900/60;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -777,7 +740,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   font-size: 15px;
   font-weight: 700;
   margin: 0;
-  @apply text-slate-900 dark:text-white;
 }
 
 .live-badge {
@@ -790,7 +752,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   letter-spacing: 0.5px;
   padding: 3px 10px;
   border-radius: 20px;
-  @apply text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10;
 }
 
 .live-dot {
@@ -829,7 +790,7 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
 }
 
 .feed-item:hover {
-  @apply bg-slate-50 dark:bg-white/5;
+  opacity: 0.9;
 }
 
 .feed-icon {
@@ -851,7 +812,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   font-size: 13px;
   font-weight: 500;
   margin: 0;
-  @apply text-slate-700 dark:text-slate-200;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -859,7 +819,6 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
 
 .feed-time {
   font-size: 11px;
-  @apply text-slate-400 dark:text-slate-500;
 }
 
 .feed-amount {
@@ -869,17 +828,7 @@ const mockActivity: { id: number; iconKey: CRMIconKey; iconBg: string; desc: str
   font-feature-settings: 'tnum';
 }
 
-.feed-pos {
-  @apply text-emerald-600 dark:text-emerald-400;
-}
 
-.feed-neg {
-  @apply text-red-500 dark:text-red-400;
-}
-
-.feed-neu {
-  @apply text-slate-500 dark:text-slate-400;
-}
 
 /* ── Feed Transition ──────────────────────────────────── */
 .feed-enter-active {

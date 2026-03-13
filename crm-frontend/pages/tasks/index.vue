@@ -1,24 +1,59 @@
-<script setup lang="ts">
-definePageMeta({
-  layout: 'default'
-})
-</script>
-
 <template>
-  <div>
-    <h1 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-6">Tasks</h1>
-    
-    <div class="bg-white dark:bg-slate-900/50 p-6 rounded-lg shadow border border-slate-200 dark:border-slate-800">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">Task List</h2>
-        <button class="bg-blue-600 dark:bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
-          Add Task
-        </button>
+  <div class="tasks-page space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Tasks</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage your team duties and follow-ups</p>
       </div>
       
-      <div class="text-gray-500 dark:text-gray-400 text-center py-8">
-        No tasks found.
-      </div>
+      <button 
+        @click="showModal = true"
+        class="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-extrabold transition-all shadow-lg shadow-indigo-500/25 active:scale-95"
+      >
+        <CRMIcons.Add class="w-4 h-4" />
+        <span>Create Task</span>
+      </button>
     </div>
+
+    <!-- Task Table -->
+    <TaskTable />
+
+    <!-- Task Modal -->
+    <TaskModal 
+      v-model="showModal"
+      @save="handleCreate"
+    />
   </div>
 </template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import TaskTable from '@/features/tasks/components/TaskTable.vue'
+import TaskModal from '@/features/tasks/components/TaskModal.vue'
+import { CRMIcons } from '@/components/common/icons'
+import { useTaskStore } from '@/features/tasks/store/taskStore'
+
+definePageMeta({ layout: 'default' })
+useHead({ title: 'Tasks — SolutionCRM' })
+
+const taskStore = useTaskStore()
+const showModal = ref(false)
+
+async function handleCreate(formData: any) {
+  await taskStore.createTask(formData)
+  // Re-fetch tasks to show the new one
+  await taskStore.fetchTasks()
+}
+</script>
+
+<style scoped>
+.tasks-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>

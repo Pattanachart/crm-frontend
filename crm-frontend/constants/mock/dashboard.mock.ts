@@ -3,6 +3,7 @@ import type {
   DashboardKPI,
   AUMDataPoint,
 } from "~/features/clients/types";
+import type { PortfolioActivity } from "~/features/dashboard/types";
 
 interface Segment {
   name: string;
@@ -151,4 +152,13 @@ export const mockDashboardData = {
       createdAt: "2025-03-01T08:00:00Z",
     },
   ] as Task[],
+
+  recentActivities: [
+    { id: 1, iconKey: 'Subscription', iconBg: 'rgba(34,197,94,0.15)', desc: 'Subscription — LTF Growth Fund', amount: '+฿1.2M', type: 'pos', time: '2 min ago' },
+    { id: 2, iconKey: 'Redemption', iconBg: 'rgba(239,68,68,0.12)', desc: 'Redemption — Money Market Fund', amount: '-฿450K', type: 'neg', time: '18 min ago' },
+    { id: 3, iconKey: 'Switch', iconBg: 'rgba(99,102,241,0.15)', desc: 'Switch — Equity to Bond Fund', amount: '฿820K', type: 'neu', time: '1h ago' },
+    { id: 4, iconKey: 'Subscription', iconBg: 'rgba(34,197,94,0.15)', desc: 'Subscription — Global Tech Fund', amount: '+฿3.5M', type: 'pos', time: '2h ago' },
+    { id: 5, iconKey: 'Redemption', iconBg: 'rgba(239,68,68,0.12)', desc: 'Redemption — Property Fund', amount: '-฿780K', type: 'neg', time: '3h ago' },
+    { id: 6, iconKey: 'Subscription', iconBg: 'rgba(34,197,94,0.15)', desc: 'Subscription — Fixed Income Fund', amount: '+฿680K', type: 'pos', time: '4h ago' },
+  ] as PortfolioActivity[],
 };

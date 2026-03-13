@@ -61,7 +61,7 @@
 import { PRIORITY_CONFIG } from '@/shared/constants/status'
 import { formatDate, isOverdue } from '@/shared/utils/formatDate'
 import type { Task } from '@/features/clients/types'
-import { CRMIcons } from '@/components/icons/crm-icons'
+import { CRMIcons } from '@/components/common/icons'
 
 defineProps<{ tasks: readonly Task[] }>()
 </script>

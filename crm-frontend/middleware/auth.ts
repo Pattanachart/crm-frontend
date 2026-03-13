@@ -28,7 +28,7 @@ export default defineNuxtRouteMiddleware((to) => {
 
   // ── 3. Role check (e.g. 'admin', 'manager') ───────────────
   const requiredRole = to.meta.role as
-    | import("@/stores/authStore").UserRole
+    | import("@/features/auth/types").UserRole
     | undefined;
   if (requiredRole && !authStore.is(requiredRole)) {
     // ✅ Fixed: previously called `is()` which was never imported/destructured

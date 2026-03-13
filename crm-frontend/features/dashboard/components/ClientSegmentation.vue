@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Segment } from '@/features/dashboard/types/dashboard'
+import type { Segment } from '@/features/dashboard/types'
 
 const props = defineProps<{
     segments: readonly Segment[]

@@ -1,23 +1,16 @@
-// ============================================================
-// stores/dashboardStore.ts — Dashboard Pinia store
-// ============================================================
 import { defineStore } from "pinia";
-
-import type { Segment } from "~/features/dashboard/types/dashboard";
+import type { Segment, KPIData } from "../types";
 import type {
-  DashboardKPI,
   AUMDataPoint,
-  SegmentDistribution,
   Task,
-} from "~/features/clients/types";
+} from "@/features/clients/types";
+import type { PortfolioActivity } from "../types";
 
-import {
-  getDashboardKPI,
-  getSegmentDistribution,
-  getAUMHistory,
-  getUpcomingTasks,
-} from "~/features/dashboard/services/dashboardService";
+import { dashboardRepository } from "../api/dashboardRepository";
 import { mockDashboardData } from "~/constants/mock/dashboard.mock";
+
+// Initialize repository in Vue context
+const getDashboardRepo = () => dashboardRepository();
 
 // Segment color mapping
 const segmentColors: Record<string, string> = {
@@ -28,28 +21,30 @@ const segmentColors: Record<string, string> = {
 };
 
 export const useDashboardStore = defineStore("dashboard", () => {
-  // ── State (ref) ────────────────────────────────────────
-  const kpi = ref<DashboardKPI | null>(null);
+  // ── State ────────────────────────────────────────
+  const kpi = ref<KPIData | null>(null);
   const segments = ref<Segment[]>([]);
   const aumHistory = ref<AUMDataPoint[]>([]);
   const upcomingTasks = ref<Task[]>([]);
+  const recentActivities = ref<PortfolioActivity[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
   const lastFetchedAt = ref<Date | null>(null);
 
-  // ── Getters (computed) ─────────────────────────────────
+  // AbortController for centralized dashboard fetching
+  let fetchController: AbortController | null = null;
+
+  // ── Getters ──────────────────────────────────────
   const isStale = computed(() => {
     if (!lastFetchedAt.value) return true;
     const fiveMinutes = 5 * 60 * 1000;
     return Date.now() - lastFetchedAt.value.getTime() > fiveMinutes;
   });
 
-  // ✅ Performance-optimized computed getters
   const totalClients = computed(() => kpi.value?.totalClients ?? 0);
   const activeClients = computed(() => kpi.value?.activeClients ?? 0);
   const aumGrowth = computed(() => kpi.value?.aumGrowthPercent ?? 0);
 
-  // ✅ Optimized date comparison
   const overdueTasks = computed(() => {
     const nowTs = Date.now();
     return upcomingTasks.value.filter(
@@ -60,7 +55,6 @@ export const useDashboardStore = defineStore("dashboard", () => {
     );
   });
 
-  // ✅ Optimized week calculation
   const upcomingTasksThisWeek = computed(() => {
     const now = new Date();
     const weekFromNow = new Date();
@@ -79,7 +73,7 @@ export const useDashboardStore = defineStore("dashboard", () => {
     });
   });
 
-  // ── Actions (functions) ────────────────────────────────
+  // ── Actions ──────────────────────────────────────
   const reset = () => {
     kpi.value = null;
     segments.value = [];
@@ -92,39 +86,48 @@ export const useDashboardStore = defineStore("dashboard", () => {
 
   const fetchAll = async (force = false) => {
     if (!force && !isStale.value) return;
+
+    // Cancel existing request
+    fetchController?.abort();
+    fetchController = new AbortController();
+
     loading.value = true;
     error.value = null;
     try {
-      const [kpiRes, segRes, aumRes, taskRes] = await Promise.allSettled([
-        getDashboardKPI(),
-        getSegmentDistribution(),
-        getAUMHistory(12),
-        getUpcomingTasks(8),
+      const config = { signal: fetchController.signal };
+      
+      const results = await Promise.allSettled([
+        getDashboardRepo().getDashboardKPI(config),
+        getDashboardRepo().getSegmentDistribution(config),
+        getDashboardRepo().getAUMHistory(12, config),
+        getDashboardRepo().getUpcomingTasks(8, config),
+        getDashboardRepo().getRecentActivities(config),
       ]);
-      if (kpiRes.status === "fulfilled") kpi.value = kpiRes.value.data;
+
+      const [kpiRes, segRes, aumRes, taskRes, actRes] = results;
+
+      if (kpiRes.status === "fulfilled") kpi.value = kpiRes.value;
       if (segRes.status === "fulfilled") {
-        // Transform SegmentDistribution to Segment format
-        segments.value = segRes.value.data.map((item) => ({
-          name: item.segment,
-          value: item.percent,
-          color: segmentColors[item.segment] || "#6366f1",
-        }));
+        segments.value = segRes.value;
       }
-      if (aumRes.status === "fulfilled") aumHistory.value = aumRes.value.data;
-      if (taskRes.status === "fulfilled")
-        upcomingTasks.value = taskRes.value.data;
+      if (aumRes.status === "fulfilled") aumHistory.value = aumRes.value;
+      if (taskRes.status === "fulfilled") upcomingTasks.value = taskRes.value;
+      if (actRes.status === "fulfilled") recentActivities.value = actRes.value;
+      
       lastFetchedAt.value = new Date();
     } catch (err: any) {
+      if (err.name === 'AbortError' || err.message === 'canceled') return;
       error.value = err?.message ?? "Dashboard load failed";
     } finally {
-      loading.value = false;
+      if (fetchController?.signal.aborted === false) {
+        loading.value = false;
+      }
     }
   };
 
   const refreshKPI = async () => {
     try {
-      const result = await getDashboardKPI();
-      kpi.value = result.data;
+      kpi.value = await getDashboardRepo().getDashboardKPI();
       lastFetchedAt.value = new Date();
     } catch (err: any) {
       error.value = err?.message ?? "KPI update failed";
@@ -138,35 +141,30 @@ export const useDashboardStore = defineStore("dashboard", () => {
     }
   };
 
-  // ── Mock Data ───────────────────────────────────────────
   const loadMockData = () => {
     kpi.value = mockDashboardData.kpi;
     segments.value = mockDashboardData.segments;
     aumHistory.value = mockDashboardData.aumHistory;
     upcomingTasks.value = mockDashboardData.upcomingTasks;
+    recentActivities.value = mockDashboardData.recentActivities;
     lastFetchedAt.value = new Date();
   };
 
-  // ── Return Store API ─────────────────────────────────────
   return {
-    // State (remove readonly to allow Pinia to manage)
     kpi,
     segments,
     aumHistory,
     upcomingTasks,
+    recentActivities,
     loading,
     error,
     lastFetchedAt,
-
-    // Getters
     isStale,
     totalClients,
     activeClients,
     aumGrowth,
     overdueTasks,
     upcomingTasksThisWeek,
-
-    // Actions
     fetchAll,
     refreshKPI,
     markTaskComplete,

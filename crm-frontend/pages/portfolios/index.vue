@@ -1,24 +1,40 @@
 <script setup lang="ts">
-definePageMeta({
-  layout: 'default'
-})
+import PortfolioTable from '@/features/portfolios/components/PortfolioTable.vue'
+import { CRMIcons } from '@/components/common/icons'
+
+definePageMeta({ layout: 'default' })
+useHead({ title: 'Portfolios — SolutionCRM' })
 </script>
 
 <template>
-  <div>
-    <h1 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-6">Portfolio</h1>
-    
-    <div class="bg-white dark:bg-slate-900/50 p-6 rounded-lg shadow border border-slate-200 dark:border-slate-800">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">Portfolio Projects</h2>
-        <button class="bg-blue-600 dark:bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
-          Add Project
-        </button>
+  <div class="portfolios-page space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Portfolios</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Overview of all client assets and fund performance</p>
       </div>
       
-      <div class="text-gray-500 dark:text-gray-400 text-center py-8">
-        No portfolio projects found.
+      <div class="flex items-center gap-3">
+        <button class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition-all shadow-sm">
+          <CRMIcons.Refresh class="w-4 h-4" />
+          <span>Update NAV</span>
+        </button>
       </div>
     </div>
+
+    <!-- Portfolio Table -->
+    <PortfolioTable />
   </div>
 </template>
+
+<style scoped>
+.portfolios-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>

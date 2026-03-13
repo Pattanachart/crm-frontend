@@ -6,8 +6,12 @@
 // ============================================================
 import { defineStore } from "pinia";
 import { ref, computed, shallowRef } from "vue";
-import { clientService } from "~/features/clients/services/clientService";
-import type { Client, ClientListItem, ClientListParams } from "~/features/clients/types";
+import { clientRepository } from "@/features/clients/api/clientRepository";
+
+// Initialize repository in Vue context
+const getClientRepo = () => clientRepository();
+import type { Client, ClientListItem, ClientListParams, ClientStats } from "~/features/clients/types";
+import { ApiError } from "@/shared/errors/apiError";
 
 interface ClientPagination {
   page: number;
@@ -50,6 +54,11 @@ export const useClientStore = defineStore("clients", () => {
   const selectedClient = shallowRef<Client | null>(null);
   const pageCache = ref(new Map<string, { data: ClientListItem[], pagination: ClientPagination, timestamp: number }>());
   const error = ref<string | null>(null);
+  const stats = ref<ClientStats>({ total: 0, active: 0, prospect: 0 });
+
+  // Add AbortController for centralized request cancellation
+  let fetchController: AbortController | null = null;
+  let detailController: AbortController | null = null;
 
   // ── Computed ──────────────────────────────────────────────
   const hasClients = computed(() => clients.value.length > 0);
@@ -82,6 +91,10 @@ export const useClientStore = defineStore("clients", () => {
 
   // ── Actions ───────────────────────────────────────────────
   const fetchClients = async (params?: Partial<ClientListParams>) => {
+    // 1. Cancel previous request if any
+    fetchController?.abort();
+    fetchController = new AbortController();
+
     loading.value = true;
     error.value = null;
 
@@ -99,21 +112,28 @@ export const useClientStore = defineStore("clients", () => {
     }
 
     try {
-      const response = await clientService.getClients(filters.value);
+      const response = await getClientRepo().getClients(filters.value, { 
+        signal: fetchController.signal 
+      });
       
-      // Optimization: Object.freeze tells Vue the data is immutable,
-      // skipping nested reactivity tracking for these objects.
-      const frozenData = Object.freeze(response.data);
-      clients.value = frozenData as ClientListItem[];
+      if (!response) {
+        throw new Error("No response from server");
+      }
 
-      pagination.value = {
-        page: response.pagination.page,
-        limit: response.pagination.limit,
-        total: response.pagination.total,
-        totalPages: response.pagination.totalPages,
-        hasNext: response.pagination.hasNext,
-        hasPrev: response.pagination.hasPrev
-      };
+      // Optimization: Object.freeze tells Vue the data is immutable
+      const dataItems = Array.isArray(response.data) ? response.data : [];
+      clients.value = Object.freeze(dataItems) as ClientListItem[];
+
+      if (response.pagination) {
+        pagination.value = {
+          page: response.pagination.page || 1,
+          limit: response.pagination.limit || 20,
+          total: response.pagination.total || 0,
+          totalPages: response.pagination.totalPages || 0,
+          hasNext: !!response.pagination.hasNext,
+          hasPrev: !!response.pagination.hasPrev
+        };
+      }
 
       pageCache.value.set(cacheKey, {
         data: clients.value,
@@ -122,8 +142,32 @@ export const useClientStore = defineStore("clients", () => {
       });
       evictOldCache();
 
+    } catch (err: any) {
+      // Don't set error state for aborted requests
+      if (err.name === 'AbortError' || err.message === 'canceled') return;
+
+      if (err instanceof ApiError) {
+        error.value = err.message;
+      } else {
+        error.value = err.message || "Failed to fetch clients";
+      }
+      console.error(err);
     } finally {
-      loading.value = false;
+      // Only set loading to false if this was the active request
+      if (fetchController?.signal.aborted === false) {
+        loading.value = false;
+      }
+    }
+  };
+
+  const fetchClientStats = async () => {
+    try {
+      const response = await getClientRepo().getClientStats();
+      if (response) {
+        stats.value = response;
+      }
+    } catch (err) {
+      console.error("Failed to fetch client stats", err);
     }
   };
 
@@ -131,11 +175,16 @@ export const useClientStore = defineStore("clients", () => {
     loadingDetail.value = true;
     error.value = null;
     try {
-      const response = await clientService.getClientById(id);
-      // Optimization: Freeze detail data as well
-      selectedClient.value = Object.freeze(response.data) as Client;
+      const clientData = await getClientRepo().getClientById(id);
+      if (clientData) {
+        selectedClient.value = Object.freeze(clientData) as Client;
+      }
     } catch (err: any) {
-      error.value = err?.response?.data?.message ?? "Failed to load client details";
+      if (err instanceof ApiError) {
+        error.value = err.message;
+      } else {
+        error.value = err?.response?.data?.message ?? "Failed to load client details";
+      }
     } finally {
       loadingDetail.value = false;
     }
@@ -150,7 +199,7 @@ export const useClientStore = defineStore("clients", () => {
   };
 
   const setFilter = (key: keyof ClientListParams, value: any) => {
-    filters.value = { ...filters.value, [key]: value };
+    filters.value = { ...filters.value, [key]: value, page: 1 };
     fetchClients();
   };
 
@@ -169,7 +218,7 @@ export const useClientStore = defineStore("clients", () => {
     const cacheKey = getCacheKey(prefetchFilters);
     if (!pageCache.value.has(cacheKey)) {
       try {
-        const response = await clientService.getClients(prefetchFilters);
+        const response = await getClientRepo().getClients(prefetchFilters);
         // Optimization: Freeze prefetched data
         pageCache.value.set(cacheKey, {
           data: Object.freeze(response.data) as ClientListItem[],
@@ -190,6 +239,28 @@ export const useClientStore = defineStore("clients", () => {
     }
   };
 
+  const createClient = async (payload: Partial<Client>) => {
+    loading.value = true;
+    try {
+      const response = await getClientRepo().createClient(payload);
+      clearCache();
+      return response;
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const updateClient = async (id: string, payload: Partial<Client>) => {
+    loading.value = true;
+    try {
+      const response = await getClientRepo().updateClient(id, payload);
+      clearCache();
+      return response;
+    } finally {
+      loading.value = false;
+    }
+  };
+
   return {
     clients,
     pagination,
@@ -207,11 +278,15 @@ export const useClientStore = defineStore("clients", () => {
     page,
     fetchClients,
     fetchClientDetail,
+    createClient,
+    updateClient,
     clearSelected,
     setPage,
     setFilter,
     goToPage,
     clearCache,
-    prefetchPage
+    prefetchPage,
+    stats,
+    fetchClientStats,
   };
 });

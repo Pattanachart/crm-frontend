@@ -127,7 +127,7 @@
 
 <script setup lang="ts">
 import { NAV_ITEMS } from '@/shared/constants'
-import { CRMIcons } from '@/components/icons/crm-icons'
+import { CRMIcons } from '@/components/common/icons'
 
 const router = useRouter()
 const route = useRoute()
@@ -196,6 +196,11 @@ const breadcrumbs = computed(() => {
   background: rgba(0, 0, 0, 0.5);
   z-index: 49;
   backdrop-filter: blur(2px);
+  pointer-events: none; /* ✅ ป้องกัน block click events */
+}
+
+.mobile-backdrop[style*="display: block"] {
+  pointer-events: auto; /* ✅ เปิด click เมื่อแสดงจริง */
 }
 
 @media (max-width: 768px) {

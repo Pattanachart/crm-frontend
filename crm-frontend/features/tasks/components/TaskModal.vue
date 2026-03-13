@@ -1,0 +1,164 @@
+<template>
+  <Transition name="modal">
+    <div v-if="modelValue" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+      <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-[24px] shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800">
+        <!-- Header -->
+        <div class="px-6 py-5 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">
+              {{ task ? 'Edit Task' : 'Create New Task' }}
+            </h3>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">Fill in the details for the task</p>
+          </div>
+          <button @click="close" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+            <CRMIcons.Close class="w-4 h-4 text-slate-500" />
+          </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 space-y-5">
+          <!-- Title -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Task Title</label>
+            <input 
+              v-model="form.title" 
+              type="text" 
+              placeholder="e.g., Annual Review Call"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none ring-1 ring-slate-100 dark:ring-slate-700 focus:ring-2 focus:ring-indigo-500 transition-all text-sm font-medium"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <!-- Due Date -->
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Due Date</label>
+              <input 
+                v-model="form.dueDate" 
+                type="date" 
+                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none ring-1 ring-slate-100 dark:ring-slate-700 focus:ring-2 focus:ring-indigo-500 transition-all text-sm font-medium"
+              />
+            </div>
+
+            <!-- Priority -->
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Priority</label>
+              <select 
+                v-model="form.priority"
+                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none ring-1 ring-slate-100 dark:ring-slate-700 focus:ring-2 focus:ring-indigo-500 transition-all text-sm font-bold"
+              >
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Description</label>
+            <textarea 
+              v-model="form.description" 
+              rows="3"
+              placeholder="Enter task details..."
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none ring-1 ring-slate-100 dark:ring-slate-700 focus:ring-2 focus:ring-indigo-500 transition-all text-sm font-medium resize-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-6 py-5 bg-slate-50/50 dark:bg-slate-800/30 border-t border-slate-50 dark:border-slate-800 flex items-center justify-end gap-3">
+          <button @click="close" class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+            Cancel
+          </button>
+          <button 
+            @click="save" 
+            :disabled="!isValid || saving"
+            class="px-6 py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 disabled:opacity-50 disabled:shadow-none transition-all flex items-center gap-2"
+          >
+            <span v-if="saving" class="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin"></span>
+            {{ task ? 'Update Task' : 'Create Task' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Transition>
+</template>
+
+<script setup lang="ts">
+import { ref, watch, computed } from 'vue'
+import { CRMIcons } from '@/components/common/icons'
+import type { Task, TaskPriority } from '../types'
+
+const props = defineProps<{
+  modelValue: boolean
+  task?: Task | null
+  clientId?: string
+}>()
+
+const emit = defineEmits(['update:modelValue', 'save'])
+
+const saving = ref(false)
+const form = ref<{
+  title: string;
+  description: string;
+  dueDate: string;
+  priority: TaskPriority;
+  clientId: string;
+}>({
+  title: '',
+  description: '',
+  dueDate: new Date().toISOString().split('T')[0] || '',
+  priority: 'Medium',
+  clientId: props.clientId || ''
+})
+
+watch(() => props.modelValue, (val) => {
+  if (val) {
+    if (props.task) {
+      form.value = {
+        title: props.task.title,
+        description: props.task.description || '',
+        dueDate: props.task.dueDate?.split('T')[0] || '',
+        priority: props.task.priority,
+        clientId: props.task.clientId || props.clientId || ''
+      }
+    } else {
+      form.value = {
+        title: '',
+        description: '',
+        dueDate: new Date().toISOString().split('T')[0] || '',
+        priority: 'Medium',
+        clientId: props.clientId || ''
+      }
+    }
+  }
+})
+
+const isValid = computed(() => form.value.title.trim().length > 0)
+
+function close() {
+  emit('update:modelValue', false)
+}
+
+async function save() {
+  if (!isValid.value) return
+  saving.value = true
+  try {
+    emit('save', { ...form.value })
+    close()
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<style scoped>
+.modal-enter-active, .modal-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.modal-enter-from, .modal-leave-to {
+  opacity: 0;
+  transform: scale(0.95) translateY(10px);
+}
+</style>

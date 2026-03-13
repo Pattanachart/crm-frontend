@@ -11,6 +11,7 @@ import type {
   Task,
   AUMDataPoint,
 } from "@/features/clients/types";
+import type { PortfolioActivity } from "../types";
 
 interface Segment {
   name: string;
@@ -24,6 +25,7 @@ export interface UseDashboardReturn {
   segments: ComputedRef<readonly Segment[]>;
   aumHistory: ComputedRef<readonly AUMDataPoint[]>;
   upcomingTasks: ComputedRef<readonly Task[]>;
+  recentActivities: ComputedRef<readonly PortfolioActivity[]>;
   loading: ComputedRef<boolean>;
   error: ComputedRef<string | null>;
   lastFetchedAt: ComputedRef<Date | null>;
@@ -46,6 +48,7 @@ export function useDashboard(): UseDashboardReturn {
   const segments = computed(() => store.segments);
   const aumHistory = computed(() => store.aumHistory);
   const upcomingTasks = computed(() => store.upcomingTasks);
+  const recentActivities = computed(() => store.recentActivities);
   const loading = computed(() => store.loading);
   const error = computed(() => store.error);
   const lastFetchedAt = computed(() => store.lastFetchedAt);
@@ -82,6 +85,7 @@ export function useDashboard(): UseDashboardReturn {
     segments,
     aumHistory,
     upcomingTasks,
+    recentActivities,
     loading,
     error,
     lastFetchedAt,

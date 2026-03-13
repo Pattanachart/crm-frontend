@@ -26,7 +26,7 @@ import CardContent from '@/components/ui/card/CardContent.vue'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
 
 import { formatAUM, formatNumber } from '@/shared/utils/formatCurrency'
-import { CRMIcons, type CRMIconKey } from '@/components/icons/crm-icons'
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
 
 interface Props {
     label: string

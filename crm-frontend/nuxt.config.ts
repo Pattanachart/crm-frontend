@@ -1,13 +1,30 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ["@pinia/nuxt", "@nuxtjs/tailwindcss", "@nuxtjs/color-mode"],
+  modules: [
+    "@nuxt/image",
+    "@pinia/nuxt",
+    "@nuxtjs/tailwindcss",
+    "@nuxtjs/color-mode",
+  ],
+
   compatibilityDate: "2025-07-15",
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NODE_ENV === "development" },
+
+  // ── Vite Configuration ──────────────────────────────────────
+  vite: {
+    build: {
+      chunkSizeWarningLimit: 1200,
+    },
+    optimizeDeps: {
+      include: ["vue", "pinia"],
+    },
+  },
 
   colorMode: {
     classSuffix: "",
     preference: "light",
     fallback: "light",
+    storageKey: "crm-color-mode",
   },
 
   components: [
@@ -17,29 +34,71 @@ export default defineNuxtConfig({
       pathPrefix: false,
     },
     {
-      path: "~/features",
+      path: "~/components/common",
       extensions: [".vue"],
       pathPrefix: false,
     },
-    "~/components",
+    {
+      path: "~/components/layout",
+      extensions: [".vue"],
+      pathPrefix: false,
+    },
+    {
+      path: "~/features",
+      pattern: "**/components/*.vue",
+      pathPrefix: false,
+    },
   ],
 
   imports: {
     dirs: [
-      "features/*/composables",
       "features/*/store",
+      "features/*/composables",
       "shared/utils",
-      "shared/constants", // AUTH_TOKEN_KEY etc.
-      "stores",           // authStore, and future global stores
+      "shared/constants",
+      "shared/errors",
     ],
   },
 
   // ── Runtime Config ─────────────────────────────────────────
   runtimeConfig: {
     public: {
-      apiUrl: process.env.NUXT_PUBLIC_API_URL || "http://localhost:8080/api/v1",
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || "http://localhost:8080/api",
+      apiBase: process.env.NUXT_PUBLIC_API_BASE,
+      apiTimeout: Number(process.env.NUXT_PUBLIC_API_TIMEOUT) || 10000,
+
+      appName: process.env.NUXT_PUBLIC_APP_NAME,
+      appEnv: process.env.NUXT_PUBLIC_APP_ENV,
+      appVersion: process.env.NUXT_PUBLIC_APP_VERSION,
+
+      defaultPageSize: Number(process.env.NUXT_PUBLIC_DEFAULT_PAGE_SIZE) || 20,
+
+      enableAnalytics: process.env.NUXT_PUBLIC_ENABLE_ANALYTICS === "true",
+
+      enableDebug: process.env.NUXT_PUBLIC_ENABLE_DEBUG === "true",
     },
+  },
+
+  // ── Enterprise Config ────────────────────────────────────────
+  nitro: {
+    compressPublicAssets: true,
+  },
+
+  // ── Route Rules (Security Headers) ─────────────────────────
+  routeRules: {
+    "/**": {
+      headers: {
+        "X-Frame-Options": "SAMEORIGIN",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Content-Security-Policy": process.env.NODE_ENV === "development"
+          ? "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' http://localhost:8080 ws:; font-src 'self' https://fonts.gstatic.com data:;"
+          : "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' http://localhost:8080; font-src 'self' https://fonts.gstatic.com data:;",
+      },
+    },
+  },
+
+  experimental: {
+    typedPages: true,
   },
 
   // ── App Head ───────────────────────────────────────────────
@@ -55,26 +114,16 @@ export default defineNuxtConfig({
           content: "Enterprise CRM for Asset Management Company",
         },
       ],
-      link: [
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
-        {
-          rel: "preconnect",
-          href: "https://fonts.gstatic.com",
-          crossorigin: "",
-        },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap",
-        },
-      ],
+      link: [],
     },
   },
 
   // ── CSS ────────────────────────────────────────────────────
-  css: ["~/assets/css/main.css"],
+  css: ["~/assets/css/main.css", "~/assets/css/fonts.css"],
 
   // ── TypeScript ─────────────────────────────────────────────
   typescript: {
     strict: true,
+    shim: false,
   },
 });
