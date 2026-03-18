@@ -1,0 +1,7 @@
+.git
+.env
+*.exe
+bin/
+node_modules
+vendor/
+tmp/
