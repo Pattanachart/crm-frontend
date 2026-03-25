@@ -16,6 +16,37 @@ import (
 	"golang.org/x/time/rate"
 )
 
+// GetRealIP extracts the true client IP from Cloudflare/CDN headers before falling back to Gin's router IP
+func GetRealIP(c *gin.Context) string {
+	// 1. Trust Edge Security Layer (Cloudflare) first — Cannot be spoofed if proxy is properly configured
+	if cfIP := c.GetHeader("CF-Connecting-IP"); cfIP != "" {
+		return cfIP
+	}
+	// 2. Standard Reverse Proxy generic header
+	if realIP := c.GetHeader("X-Real-IP"); realIP != "" {
+		return realIP
+	}
+	// 3. Fallback to router IP (often internal PaaS IP like Render)
+	return c.ClientIP()
+}
+
+// requestIDKeyType is an unexported zero-size struct used as a context key.
+// This pattern guarantees zero collision risk — no other package can reference this type.
+type requestIDKeyType struct{}
+
+var requestIDKey = requestIDKeyType{}
+
+// SetRequestID stores the request ID into a context (encapsulated, type-safe)
+func SetRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, requestIDKey, id)
+}
+
+// GetRequestID retrieves the request ID from a context (safe, no raw cast needed)
+func GetRequestID(ctx context.Context) (string, bool) {
+	id, ok := ctx.Value(requestIDKey).(string)
+	return id, ok
+}
+
 // RequestIDMiddleware generates and injects a unique Request ID
 func RequestIDMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -23,31 +54,33 @@ func RequestIDMiddleware() gin.HandlerFunc {
 		c.Set("request_id", requestID)
 		c.Header("X-Request-ID", requestID)
 
-		// Context Propagation
-		ctx := context.WithValue(c.Request.Context(), "request_id", requestID)
+		// Context Propagation (using encapsulated helper)
+		ctx := SetRequestID(c.Request.Context(), requestID)
 		c.Request = c.Request.WithContext(ctx)
 
 		c.Next()
 	}
 }
 
-// TimeoutMiddleware sets a 5-second deadline for every incoming request
-func TimeoutMiddleware() gin.HandlerFunc {
+// TimeoutMiddleware sets a configurable deadline for every incoming request
+func TimeoutMiddleware(timeout time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
 		defer cancel()
 		c.Request = c.Request.WithContext(ctx)
 		c.Next()
 	}
 }
 
-// SecurityHeadersMiddleware adds crucial security headers API-wide
+// SecurityHeadersMiddleware adds financial-grade security headers API-wide
 func SecurityHeadersMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		c.Header("X-Frame-Options", "DENY")
 		c.Header("X-Content-Type-Options", "nosniff")
-		c.Header("Content-Security-Policy", "default-src 'self'")
+		c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self'")
+		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
 		c.Next()
 	}
 }
@@ -63,7 +96,7 @@ func RecoveryMiddleware(logger *zap.Logger) gin.HandlerFunc {
 					zap.Any("error", err),
 					zap.ByteString("stack", debug.Stack()),
 				)
-				
+
 				// abort with 500 AppError
 				JSONError(c, New("INTERNAL_ERROR", "unexpected error", http.StatusInternalServerError))
 				c.Abort()
@@ -73,62 +106,86 @@ func RecoveryMiddleware(logger *zap.Logger) gin.HandlerFunc {
 	}
 }
 
-type visitor struct {
+// ==================== Generic IP Rate Limiter (DRY) ====================
+
+type ipVisitor struct {
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
 
-var (
-	visitors = make(map[string]*visitor)
+// IPRateLimiter is a reusable, testable, struct-based rate limiter
+type IPRateLimiter struct {
+	visitors map[string]*ipVisitor
 	mu       sync.RWMutex
-	initOnce sync.Once
-)
+	rps      rate.Limit
+	burst    int
+	message  string
+	stop     chan struct{}
+}
 
-// RateLimiterMiddleware protects endpoints from being overwhelmed globally
-func RateLimiterMiddleware() gin.HandlerFunc {
-	initOnce.Do(func() {
-		// Cleanup memory every minute
-		go func() {
-			for {
-				time.Sleep(time.Minute)
-				mu.Lock()
-				for ip, v := range visitors {
+// NewIPRateLimiter creates a new rate limiter instance (no global state)
+func NewIPRateLimiter(rps rate.Limit, burst int, message string) *IPRateLimiter {
+	rl := &IPRateLimiter{
+		visitors: make(map[string]*ipVisitor),
+		rps:      rps,
+		burst:    burst,
+		message:  message,
+		stop:     make(chan struct{}),
+	}
+	// Background cleanup goroutine (with graceful shutdown support)
+	go func() {
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				rl.mu.Lock()
+				for ip, v := range rl.visitors {
 					if time.Since(v.lastSeen) > 10*time.Minute {
-						delete(visitors, ip)
+						delete(rl.visitors, ip)
 					}
 				}
-				mu.Unlock()
+				rl.mu.Unlock()
+			case <-rl.stop:
+				return
 			}
-		}()
-	})
+		}
+	}()
+	return rl
+}
 
+// Shutdown stops the background cleanup goroutine (call during graceful shutdown)
+func (rl *IPRateLimiter) Shutdown() {
+	close(rl.stop)
+}
+
+// Middleware returns a gin.HandlerFunc that enforces the rate limit
+func (rl *IPRateLimiter) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		ip := c.ClientIP()
-		
-		mu.RLock()
-		v, exists := visitors[ip]
-		mu.RUnlock()
+		ip := GetRealIP(c)
+
+		rl.mu.RLock()
+		v, exists := rl.visitors[ip]
+		rl.mu.RUnlock()
 
 		if !exists {
-			mu.Lock()
-			// Must double check existence to avoid race conditions with multiple threads
-			if v, exists = visitors[ip]; !exists {
-				v = &visitor{
-					// Allows 1 request per 0.6s (100 per minute), burst of 10
-					limiter: rate.NewLimiter(rate.Every(time.Minute/100), 10),
+			rl.mu.Lock()
+			// Double-check after acquiring write lock
+			if v, exists = rl.visitors[ip]; !exists {
+				v = &ipVisitor{
+					limiter: rate.NewLimiter(rl.rps, rl.burst),
 				}
-				visitors[ip] = v
+				rl.visitors[ip] = v
 			}
-			mu.Unlock()
+			rl.mu.Unlock()
 		}
 
-		// Update lastSeen (MUST BE LOCKED)
-		mu.Lock()
+		rl.mu.Lock()
 		v.lastSeen = time.Now()
-		mu.Unlock()
+		rl.mu.Unlock()
 
 		if !v.limiter.Allow() {
-			JSONError(c, New("RATE_LIMIT_EXCEEDED", "too many requests", http.StatusTooManyRequests))
+			JSONError(c, New("RATE_LIMIT_EXCEEDED", rl.message, http.StatusTooManyRequests))
 			c.Abort()
 			return
 		}
@@ -137,66 +194,103 @@ func RateLimiterMiddleware() gin.HandlerFunc {
 	}
 }
 
+// ==================== Logger Context Injection ====================
+
+// loggerKeyType is an unexported zero-size struct used as a context key for logger.
+type loggerKeyType struct{}
+
+var loggerKey = loggerKeyType{}
+
+// InjectLogger stores a request-scoped logger into a context
+func InjectLogger(ctx context.Context, logger *zap.Logger) context.Context {
+	return context.WithValue(ctx, loggerKey, logger)
+}
+
+// GetLogger retrieves the request-scoped logger from a context.
+// Falls back to the global zap logger if not found.
+func GetLogger(ctx context.Context) *zap.Logger {
+	if l, ok := ctx.Value(loggerKey).(*zap.Logger); ok {
+		return l
+	}
+	return zap.L()
+}
+
 // LoggerMiddleware enhances default logging with structural tracing
+// and injects a request-scoped logger into the context for downstream use.
 func LoggerMiddleware(logger *zap.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 🕒 Start time
 		start := time.Now()
-		
+
+		// Create request-scoped logger with pre-attached request_id
+		reqID := c.GetString("request_id")
+		reqLogger := logger.With(zap.String("request_id", reqID))
+
+		// Inject into context for downstream layers (Service, Repository)
+		ctx := InjectLogger(c.Request.Context(), reqLogger)
+		c.Request = c.Request.WithContext(ctx)
+
 		// Process request
 		c.Next()
-		
-		reqID := c.GetString("request_id")
+
 		// 📉 Calculate Latency
 		latency := time.Since(start)
 		path := c.Request.URL.Path
 		status := c.Writer.Status()
-		
+
 		// 🏥 Smart Health Filter (The "Silent Success, Loud Failure" Rule)
 		if (path == "/api/v1/health" || path == "/api/v1/ready") && status < 400 {
 			return
 		}
-		
-		// 📡 Structured Log with Latency ("Performance Pulse")
-		// 🛡️ The "Sacred Logs" Rule: Always log Errors independently of global sampling levels
+
+		// Common log fields
+		fields := []zap.Field{
+			zap.Int("status", status),
+			zap.Duration("latency", latency),
+			zap.Int("size", c.Writer.Size()),
+			zap.String("method", c.Request.Method),
+			zap.String("path", path),
+			zap.String("ip", GetRealIP(c)),
+			zap.String("user_agent", c.Request.UserAgent()),
+		}
+
+		// 🛡️ The "Sacred Logs" Rule: Always log Errors independently of global sampling
 		if status >= 400 {
-			logger.Error("request failed",
-				zap.String("request_id", reqID),
-				zap.Int("status", status),
-				zap.Duration("latency", latency),
-				zap.Int("size", c.Writer.Size()), // 🔥 เพิ่ม Size
-				zap.String("method", c.Request.Method),
-				zap.String("path", path),
-				zap.String("ip", c.ClientIP()),
-				zap.String("user_agent", c.Request.UserAgent()), // 🔥 เพิ่ม User-Agent
-			)
+			reqLogger.Error("request failed", fields...)
 			return
 		}
 
-		logger.Info("request handled",
-			zap.String("request_id", reqID),
-			zap.Int("status", status),
-			zap.Duration("latency", latency),
-			zap.Int("size", c.Writer.Size()), // 🔥 เพิ่ม Size
-			zap.String("method", c.Request.Method),
-			zap.String("path", path),
-			zap.String("ip", c.ClientIP()),
-			zap.String("user_agent", c.Request.UserAgent()), // 🔥 เพิ่ม User-Agent
-		)
+		reqLogger.Info("request handled", fields...)
 	}
 }
 
-// RequireAuth extracts and validates the JWT Access Token
+// RequireAuth extracts and validates the JWT Access Token (BFF Pattern + Header Fallback)
 func RequireAuth(jwtSvc *service.JWTService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		authHeader := c.GetHeader("Authorization")
-		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
-			JSONError(c, New("UNAUTHORIZED", "Missing or invalid authorization header", http.StatusUnauthorized))
+		var tokenStr string
+
+		// 1. Try extracting from HttpOnly Cookie (BFF Pattern - PRIMARY)
+		cookieStr, err := c.Cookie("access_token")
+		if err == nil && cookieStr != "" {
+			tokenStr = cookieStr
+		} else {
+			// 2. Fallback to Authorization Header (Swagger/Postman convenience)
+			// RFC 7235: Bearer scheme is case-insensitive
+			authHeader := c.GetHeader("Authorization")
+			if authHeader != "" {
+				if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+					tokenStr = authHeader[7:] // trim first 7 chars e.g. "Bearer " or "bearer "
+				} else {
+					tokenStr = authHeader
+				}
+			}
+		}
+
+		if tokenStr == "" {
+			JSONError(c, New("UNAUTHORIZED", "Missing authorization", http.StatusUnauthorized))
 			c.Abort()
 			return
 		}
-
-		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
 		claims, err := jwtSvc.ParseToken(tokenStr, "access")
 		if err != nil {
 			// No detail leak per requirements
@@ -205,9 +299,19 @@ func RequireAuth(jwtSvc *service.JWTService) gin.HandlerFunc {
 			return
 		}
 
+		// 🔥 Security Upgrade: Device Binding (User-Agent Validation)
+		currentDeviceHash := service.HashToken(c.Request.UserAgent())
+		if claims.DeviceHash != currentDeviceHash {
+			JSONError(c, New("UNAUTHORIZED", "Security breach: device mismatch (possible token theft)", http.StatusUnauthorized))
+			c.Abort()
+			return
+		}
+
 		// Inject stateless attributes
 		c.Set("user_id", claims.Sub)
+		c.Set("role", claims.Role)             // 🔥 Inject Role for RBAC checks downstream
 		c.Set("permissions", claims.Permissions)
+		c.Set("company_id", claims.CompanyID) // 🔥 Tenant claim for RLS middleware
 		c.Next()
 	}
 }
@@ -248,58 +352,46 @@ func RequirePermission(required string) gin.HandlerFunc {
 	}
 }
 
-type authVisitor struct {
-	limiter  *rate.Limiter
-	lastSeen time.Time
-}
+// (AuthRateLimiter and RateLimiterMiddleware are now consolidated into IPRateLimiter above)
 
-var (
-	authVisitors = make(map[string]*authVisitor)
-	authMu       sync.RWMutex
-	authInitOnce sync.Once
-)
-
-// AuthRateLimiter is specifically for /auth/login (5 req/min per IP)
-func AuthRateLimiter() gin.HandlerFunc {
-	authInitOnce.Do(func() {
-		go func() {
-			for {
-				time.Sleep(time.Minute)
-				authMu.Lock()
-				for ip, v := range authVisitors {
-					if time.Since(v.lastSeen) > 10*time.Minute {
-						delete(authVisitors, ip)
-					}
-				}
-				authMu.Unlock()
-			}
-		}()
-	})
-
+// CSRFMiddleware protects against Cross-Site Request Forgery (Double Submit Cookie Pattern).
+// Apply only to specific route groups that require it — NOT as a global middleware.
+func CSRFMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		ip := c.ClientIP()
-		authMu.RLock()
-		v, exists := authVisitors[ip]
-		authMu.RUnlock()
-
-		if !exists {
-			authMu.Lock()
-			if v, exists = authVisitors[ip]; !exists {
-				// 5 requests per minute
-				v = &authVisitor{
-					limiter: rate.NewLimiter(rate.Every(time.Minute/5), 5),
-				}
-				authVisitors[ip] = v
-			}
-			authMu.Unlock()
+		method := c.Request.Method
+		// Skip for safe REST methods (idempotent reads never mutate state)
+		if method == "GET" || method == "OPTIONS" || method == "HEAD" {
+			c.Next()
+			return
 		}
 
-		authMu.Lock()
-		v.lastSeen = time.Now()
-		authMu.Unlock()
+		cookieToken, err := c.Cookie("csrf_token")
+		if err != nil || cookieToken == "" {
+			JSONError(c, New("FORBIDDEN", "CSRF cookie missing", http.StatusForbidden))
+			c.Abort()
+			return
+		}
 
-		if !v.limiter.Allow() {
-			JSONError(c, New("RATE_LIMIT_EXCEEDED", "too many login attempts", http.StatusTooManyRequests))
+		headerToken := c.GetHeader("X-CSRF-Token")
+		if headerToken == "" || headerToken != cookieToken {
+			JSONError(c, New("FORBIDDEN", "CSRF token mismatch", http.StatusForbidden))
+			c.Abort()
+			return
+		}
+
+		c.Next()
+	}
+}
+
+// OriginMiddleware strictly validates the Origin header against the allowed frontend URL (Defense-in-Depth against CSRF/Abuse)
+func OriginMiddleware(allowedOrigin string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+
+		// If Origin is present, it MUST match exactly.
+		// (Note: Some valid requests like server-to-server or initial page loads might lack Origin but we apply this to API routes)
+		if origin != "" && origin != allowedOrigin {
+			JSONError(c, New("FORBIDDEN", "Forbidden: Invalid Origin", http.StatusForbidden))
 			c.Abort()
 			return
 		}

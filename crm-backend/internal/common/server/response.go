@@ -13,6 +13,7 @@ type PaginationMeta struct {
 // APIResponse represents a standard, predictable API response structure
 type APIResponse struct {
 	Data       interface{}     `json:"data,omitempty"`
+	Meta       interface{}     `json:"meta,omitempty"` // Extra dashboard analytics state context
 	Error      *AppError       `json:"error,omitempty"`
 	Pagination *PaginationMeta `json:"pagination,omitempty"`
 	RequestID  string          `json:"request_id"`
@@ -23,6 +24,16 @@ func JSONSuccess(c *gin.Context, status int, data interface{}) {
 	reqID := c.GetString("request_id")
 	c.JSON(status, APIResponse{
 		Data:      data,
+		RequestID: reqID,
+	})
+}
+
+// JSONSuccessWithMeta sends a standardized successful response containing extra meta
+func JSONSuccessWithMeta(c *gin.Context, status int, data interface{}, meta interface{}) {
+	reqID := c.GetString("request_id")
+	c.JSON(status, APIResponse{
+		Data:      data,
+		Meta:      meta,
 		RequestID: reqID,
 	})
 }

@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -12,6 +13,7 @@ type Config struct {
 	Port        string
 	JWTSecret   string
 	SMTPPort    string
+	FrontendURL string // 🔥 URL ของหน้าบ้าน
 }
 
 func LoadConfig() (*Config, error) {
@@ -38,11 +40,19 @@ func LoadConfig() (*Config, error) {
 		smtpPort = "587"
 	}
 
+	frontendURL := os.Getenv("FRONTEND_URL")
+	if frontendURL == "" {
+		frontendURL = "http://localhost:3000"
+	}
+	// Normalize by removing trailing slash
+	frontendURL = strings.TrimRight(frontendURL, "/")
+
 	return &Config{
 		Env:         env,
 		DatabaseURL: dbURL,
 		Port:        port,
 		JWTSecret:   jwtSecret,
 		SMTPPort:    smtpPort,
+		FrontendURL: frontendURL,
 	}, nil
 }
