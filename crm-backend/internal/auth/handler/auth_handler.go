@@ -32,18 +32,14 @@ func mapAuthError(err error) *server.AppError {
 	case errors.Is(err, service.ErrSecurityBreach):
 		return server.New("SECURITY_BREACH", "Security breach detected", http.StatusForbidden)
 	default:
-		appErr := server.MapError(err)
-		if appErr.Code == "INTERNAL_ERROR" {
-			return appErr
-		}
-		return appErr
+		return server.MapError(err)
 	}
 }
 
 // Login handles POST /auth/login
 func (h *AuthHandler) Login(c *gin.Context) {
 	reqID := c.GetString("request_id")
-	ip := c.ClientIP()
+	ip := server.GetRealIP(c)
 	userAgent := c.Request.UserAgent()
 
 	var req model.LoginRequest
@@ -59,17 +55,19 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	// Set HttpOnly Cookie for Refresh Token
-	c.SetCookie(
-		"refresh_token",
-		refreshToken,
-		7*24*60*60, // MaxAge: 7 days
-		"/api/v1/auth", // Path restricting cookie delivery
-		"", // Domain: dynamic
-		true, // Secure: ONLY HTTPS
-		true, // HttpOnly: JS CANNOT READ
-	)
-	c.Header("SameSite", "Strict")
+	// BFF Pattern: Cookie Storage and CSRF
+	// MUST be SameSiteNoneMode for Cross-Site deployment (Frontend on Cloudflare, API on Render)
+	c.SetSameSite(http.SameSiteNoneMode)
+	// 1. Refresh Token (Secure, HttpOnly)
+	c.SetCookie("refresh_token", refreshToken, 7*24*60*60, "/api/v1/auth", "", true, true)
+	// 2. Access Token (Secure, HttpOnly)
+	c.SetCookie("access_token", res.AccessToken, 15*60, "/api/v1", "", true, true)
+	// 3. CSRF Token (Secure, Readable by Frontend JS)
+	csrfToken := uuid.New().String()
+	c.SetCookie("csrf_token", csrfToken, 15*60, "/api/v1", "", true, false)
+
+	// Hide Access Token from JS Memory (XSS Protection)
+	res.AccessToken = "HIDDEN_IN_COOKIE"
 
 	server.JSONSuccess(c, http.StatusOK, res)
 }
@@ -77,7 +75,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 // Refresh handles POST /auth/refresh
 func (h *AuthHandler) Refresh(c *gin.Context) {
 	reqID := c.GetString("request_id")
-	ip := c.ClientIP()
+	ip := server.GetRealIP(c)
 	userAgent := c.Request.UserAgent()
 
 	refreshTokenStr, err := c.Cookie("refresh_token")
@@ -94,16 +92,15 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 		return
 	}
 
-	c.SetCookie(
-		"refresh_token",
-		newRefresh,
-		7*24*60*60,
-		"/api/v1/auth",
-		"",
-		true,
-		true,
-	)
-	c.Header("SameSite", "Strict")
+	// BFF Pattern: Update all cookies
+	// MUST be SameSiteNoneMode for Cross-Site deployment
+	c.SetSameSite(http.SameSiteNoneMode)
+	c.SetCookie("refresh_token", newRefresh, 7*24*60*60, "/api/v1/auth", "", true, true)
+	c.SetCookie("access_token", res.AccessToken, 15*60, "/api/v1", "", true, true)
+	csrfToken := uuid.New().String()
+	c.SetCookie("csrf_token", csrfToken, 15*60, "/api/v1", "", true, false)
+
+	res.AccessToken = "HIDDEN_IN_COOKIE"
 
 	server.JSONSuccess(c, http.StatusOK, res)
 }
@@ -111,7 +108,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 // Logout revokes the current HTTP-only refresh token session
 func (h *AuthHandler) Logout(c *gin.Context) {
 	reqID := c.GetString("request_id")
-	ip := c.ClientIP()
+	ip := server.GetRealIP(c)
 	userAgent := c.Request.UserAgent()
 	
 	refreshTokenStr, err := c.Cookie("refresh_token")
@@ -119,9 +116,11 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 		_ = h.svc.Logout(c.Request.Context(), refreshTokenStr, ip, userAgent, reqID)
 	}
 
-	// Clear Cookie
+	// Clear Cookies
+	c.SetSameSite(http.SameSiteNoneMode)
 	c.SetCookie("refresh_token", "", -1, "/api/v1/auth", "", true, true)
-	c.Header("SameSite", "Strict")
+	c.SetCookie("access_token", "", -1, "/api/v1", "", true, true)
+	c.SetCookie("csrf_token", "", -1, "/api/v1", "", true, false)
 
 	server.JSONSuccess(c, http.StatusOK, map[string]string{"message": "logged out securely"})
 }
@@ -149,9 +148,11 @@ func (h *AuthHandler) LogoutAll(c *gin.Context) {
 		return
 	}
 
-	// Clear local cookie too
+	// Clear local cookies too
+	c.SetSameSite(http.SameSiteNoneMode)
 	c.SetCookie("refresh_token", "", -1, "/api/v1/auth", "", true, true)
-	c.Header("SameSite", "Strict")
+	c.SetCookie("access_token", "", -1, "/api/v1", "", true, true)
+	c.SetCookie("csrf_token", "", -1, "/api/v1", "", true, false)
 
 	server.JSONSuccess(c, http.StatusOK, map[string]string{"message": "all active sessions revoked"})
 }

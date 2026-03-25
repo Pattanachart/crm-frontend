@@ -27,7 +27,9 @@ type CustomClaims struct {
 	Sub         string   `json:"sub"`
 	Role        string   `json:"role"`
 	Permissions []string `json:"permissions"`
-	Type        string   `json:"type"` // "access" หรือ "refresh"
+	Type        string   `json:"type"`        // "access" หรือ "refresh"
+	DeviceHash  string   `json:"device_hash"` // 🔥 Device Binding (User-Agent Hash)
+	CompanyID   string   `json:"company_id"` // 🔥 Tenant claim for RLS
 	jwt.RegisteredClaims
 }
 
@@ -39,12 +41,14 @@ func NewJWTService(km *KeyManager) *JWTService {
 	return &JWTService{km: km}
 }
 
-func (s *JWTService) GenerateAccessToken(userID uuid.UUID, role string, permissions []string) (string, error) {
+func (s *JWTService) GenerateAccessToken(userID uuid.UUID, companyID uuid.UUID, role string, permissions []string, userAgent string) (string, error) {
 	claims := CustomClaims{
 		Sub:         userID.String(),
 		Role:        role,
 		Permissions: permissions,
-		Type:        "access", // 🔥 5. Token Type
+		Type:        "access",             // 🔥 Token Type
+		DeviceHash:  HashToken(userAgent), // 🔥 Bind UA
+		CompanyID:   companyID.String(),   // 🔥 Tenant Claim for RLS
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    "wealth360-auth",
 			Audience:  jwt.ClaimStrings{"wealth360-app"},

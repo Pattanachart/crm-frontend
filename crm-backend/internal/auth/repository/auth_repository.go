@@ -41,13 +41,16 @@ func NewAuthRepository(db *gorm.DB) AuthRepository {
 
 func (r *authRepository) GetUserByEmail(ctx context.Context, email string) (*model.User, error) {
 	var user model.User
-	err := r.db.WithContext(ctx).Where("email = ?", email).First(&user).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrUserNotFound
-		}
-		return nil, err
+	// RLS BYPASS: We must use a Security Definer function because 'users' table 
+	// forces RLS and current_company_id() throws an exception if the context is empty.
+	res := r.db.WithContext(ctx).Raw("SELECT * FROM auth_get_user_by_email(?)", email).Scan(&user)
+	if res.Error != nil {
+		return nil, res.Error
 	}
+	if res.RowsAffected == 0 {
+		return nil, ErrUserNotFound
+	}
+	
 	return &user, nil
 }
 
@@ -126,13 +129,18 @@ func (r *authRepository) FindRefreshTokenByHash(ctx context.Context, hash string
 // 🔥 4. Transaction ในการ Rotate (ถ้า Insert พัง ต้องไม่ Revoke ของเก่า) + FOR UPDATE (Row level lock)
 func (r *authRepository) RotateRefreshToken(ctx context.Context, oldHash string, newToken *model.RefreshToken) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// 🔥 lock row ป้องกัน Race condition จากการกดปุ่ม Refresh รัวๆ พร้อมกัน
+		var currentToken model.RefreshToken
 		if err := tx.Raw(`
-			SELECT id FROM refresh_tokens 
+			SELECT revoked FROM refresh_tokens 
 			WHERE token_hash = ? 
 			FOR UPDATE
-		`, oldHash).Error; err != nil {
+		`, oldHash).Scan(&currentToken).Error; err != nil {
 			return err
+		}
+
+		// 🔥 🔴 DOUBLE CHECK AFTER ACQUIRING LOCK to prevent concurrent refresh attacks bypass
+		if currentToken.Revoked {
+			return errors.New("concurrent refresh bypass prevented: token already revoked")
 		}
 
 		// 1. Revoke ของเก่า

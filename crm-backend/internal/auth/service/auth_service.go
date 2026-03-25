@@ -43,6 +43,19 @@ func NewAuthService(repo repository.AuthRepository, jwtService *JWTService, logg
 	}
 }
 
+// asyncLogEvent writes the audit log asynchronously using context.WithoutCancel to guarantee execution even if the client disconnects.
+func (s *authService) asyncLogEvent(ctx context.Context, auditLog *model.AuthAuditLog) {
+	// Defend against context cancellation (Hit & Run Attack)
+	logCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+
+	go func() {
+		defer cancel()
+		if err := s.repo.LogEvent(logCtx, auditLog); err != nil {
+			s.logger.Error("CRITICAL: Failed to write audit log", zap.Error(err))
+		}
+	}()
+}
+
 func generateRandomOpaqueToken() string {
 	b := make([]byte, 32)
 	rand.Read(b)
@@ -52,7 +65,7 @@ func generateRandomOpaqueToken() string {
 func (s *authService) Login(ctx context.Context, req *model.LoginRequest, ip, userAgent, requestID string) (*model.TokenResponse, string, error) {
 	user, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err != nil {
-		s.repo.LogEvent(ctx, &model.AuthAuditLog{
+		s.asyncLogEvent(ctx, &model.AuthAuditLog{
 			UserID:    nil,
 			Event:     model.EventLoginFailed,
 			IPAddress: ip,
@@ -78,7 +91,7 @@ func (s *authService) Login(ctx context.Context, req *model.LoginRequest, ip, us
 	if err != nil {
 		attempts, _ := s.repo.UpdateLoginAttempts(ctx, user.ID, true)
 		if attempts >= 5 {
-			s.repo.LogEvent(ctx, &model.AuthAuditLog{
+			s.asyncLogEvent(ctx, &model.AuthAuditLog{
 				UserID:    &user.ID,
 				Event:     model.EventAccountLocked,
 				IPAddress: ip,
@@ -87,7 +100,7 @@ func (s *authService) Login(ctx context.Context, req *model.LoginRequest, ip, us
 			})
 			return nil, "", ErrAccountLocked
 		}
-		s.repo.LogEvent(ctx, &model.AuthAuditLog{
+		s.asyncLogEvent(ctx, &model.AuthAuditLog{
 			UserID:    &user.ID,
 			Event:     model.EventLoginFailed,
 			IPAddress: ip,
@@ -106,7 +119,7 @@ func (s *authService) Login(ctx context.Context, req *model.LoginRequest, ip, us
 		return nil, "", err
 	}
 
-	accessToken, err := s.jwtService.GenerateAccessToken(user.ID, roleName, permissions)
+	accessToken, err := s.jwtService.GenerateAccessToken(user.ID, user.CompanyID, roleName, permissions, userAgent)
 	if err != nil {
 		return nil, "", err
 	}
@@ -117,6 +130,7 @@ func (s *authService) Login(ctx context.Context, req *model.LoginRequest, ip, us
 	dbRefresh := &model.RefreshToken{
 		ID:        uuid.New(),
 		UserID:    user.ID,
+		CompanyID: user.CompanyID, // 🔥 HIGH-5: bind token to tenant
 		TokenHash: hashedRefresh,
 		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
 		IPAddress: ip,
@@ -129,7 +143,7 @@ func (s *authService) Login(ctx context.Context, req *model.LoginRequest, ip, us
 		return nil, "", err
 	}
 
-	s.repo.LogEvent(ctx, &model.AuthAuditLog{
+	s.asyncLogEvent(ctx, &model.AuthAuditLog{
 		UserID:    &user.ID,
 		Event:     model.EventLoginSuccess,
 		IPAddress: ip,
@@ -151,7 +165,7 @@ func (s *authService) Refresh(ctx context.Context, cookieToken, ip, userAgent, r
 	// 🔥 THE KILL SWITCH (Replay Attack Guard)
 	if dbToken.Revoked {
 		s.repo.RevokeAllTokens(ctx, dbToken.UserID)
-		s.repo.LogEvent(ctx, &model.AuthAuditLog{
+		s.asyncLogEvent(ctx, &model.AuthAuditLog{
 			UserID:    &dbToken.UserID,
 			Event:     model.EventSuspiciousAction,
 			IPAddress: ip,
@@ -166,6 +180,26 @@ func (s *authService) Refresh(ctx context.Context, cookieToken, ip, userAgent, r
 		return nil, "", errors.New("user not found for token")
 	}
 
+	// 🔥 HIGH-5: Dead-Tenant Guard
+	// Verify the token still belongs to the same active tenant.
+	// Prevents refresh tokens from terminated tenants being reused.
+	if dbToken.CompanyID != user.CompanyID {
+		s.repo.RevokeAllTokens(ctx, dbToken.UserID)
+		s.asyncLogEvent(ctx, &model.AuthAuditLog{
+			UserID:    &dbToken.UserID,
+			Event:     model.EventSuspiciousAction,
+			IPAddress: ip,
+			UserAgent: userAgent,
+			RequestID: requestID,
+		})
+		return nil, "", ErrSecurityBreach
+	}
+	if !user.IsActive || user.DeletedAt.Valid {
+		// User has been soft-deleted or deactivated — revoke all sessions
+		s.repo.RevokeAllTokens(ctx, dbToken.UserID)
+		return nil, "", ErrAccountLocked
+	}
+
 	roleName, permissions, err := s.repo.GetRoleNameAndPermissions(ctx, user.RoleID)
 	if err != nil {
 		roleName, permissions, _ = s.repo.GetRoleNameAndPermissions(ctx, user.ID) // Fallback due to relation
@@ -177,6 +211,7 @@ func (s *authService) Refresh(ctx context.Context, cookieToken, ip, userAgent, r
 	newDBToken := &model.RefreshToken{
 		ID:         uuid.New(),
 		UserID:     dbToken.UserID,
+		CompanyID:  user.CompanyID, // 🔥 HIGH-5: carry tenant into rotated token
 		TokenHash:  newHash,
 		ExpiresAt:  time.Now().Add(7 * 24 * time.Hour),
 		IPAddress:  ip,
@@ -189,12 +224,12 @@ func (s *authService) Refresh(ctx context.Context, cookieToken, ip, userAgent, r
 		return nil, "", err
 	}
 
-	newAccessToken, err := s.jwtService.GenerateAccessToken(dbToken.UserID, roleName, permissions)
+	newAccessToken, err := s.jwtService.GenerateAccessToken(dbToken.UserID, user.CompanyID, roleName, permissions, userAgent)
 	if err != nil {
 		return nil, "", err
 	}
 
-	s.repo.LogEvent(ctx, &model.AuthAuditLog{
+	s.asyncLogEvent(ctx, &model.AuthAuditLog{
 		UserID:    &dbToken.UserID,
 		Event:     model.EventTokenRefresh,
 		IPAddress: ip,
@@ -209,9 +244,17 @@ func (s *authService) Logout(ctx context.Context, cookieToken, ip, userAgent, re
 	tokenHash := HashToken(cookieToken)
 	dbToken, err := s.repo.FindRefreshTokenByHash(ctx, tokenHash)
 	if err == nil && !dbToken.Revoked {
-		s.repo.RotateRefreshToken(ctx, tokenHash, &model.RefreshToken{}) // Lazy simulate revoke if we don't insert 
-		// Wait, Rotate in repo inserts newToken. If nil, it fails.
-		// Let me just revoke it directly since it's just logout. I should add a Repo method if it doesn't exist.
+		err = s.repo.RevokeToken(ctx, tokenHash)
+		if err == nil {
+			s.asyncLogEvent(ctx, &model.AuthAuditLog{
+				UserID:    &dbToken.UserID,
+				Event:     model.EventLogout,
+				IPAddress: ip,
+				UserAgent: userAgent,
+				RequestID: requestID,
+			})
+		}
+		return err
 	}
 	
 	return nil
@@ -219,7 +262,7 @@ func (s *authService) Logout(ctx context.Context, cookieToken, ip, userAgent, re
 
 func (s *authService) LogoutAll(ctx context.Context, userID uuid.UUID, requestID string) error {
 	err := s.repo.RevokeAllTokens(ctx, userID)
-	s.repo.LogEvent(ctx, &model.AuthAuditLog{
+	s.asyncLogEvent(ctx, &model.AuthAuditLog{
 		UserID:    &userID,
 		Event:     model.EventLogout,
 		IPAddress: "ALL",
