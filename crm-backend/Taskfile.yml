@@ -1,0 +1,169 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+# https://taskfile.dev
+version: '3'
+
+dotenv:
+  - .env.local
+  - .env
+
+vars:
+  MIGRATE_CMD: "migrate"
+  DB_URL: "{{.DATABASE_URL}}"
+  MIGRATIONS_DIR: "file://migrations"
+
+tasks:
+  # ─────────────────────────────────────────────────────────────
+  # Development
+  # ─────────────────────────────────────────────────────────────
+  dev:
+    desc: "Run backend in development mode (hot-reload)"
+    cmds:
+      - go run ./cmd/api/main.go
+    env:
+      APP_ENV: local
+
+  build:
+    desc: "Build binary"
+    cmds:
+      - go build -ldflags="-s -w" -o bin/api ./cmd/api/main.go
+
+  # ─────────────────────────────────────────────────────────────
+  # Database Migrations (using golang-migrate CLI)
+  # Install: brew install golang-migrate  OR  go install github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+  # ─────────────────────────────────────────────────────────────
+  migrate:up:
+    desc: "Run all pending migrations"
+    cmds:
+      - migrate -path migrations -database "{{.DB_URL}}" up
+    preconditions:
+      - sh: "command -v migrate"
+        msg: "golang-migrate CLI not found. Run: go install github.com/golang-migrate/migrate/v4/cmd/migrate@latest"
+
+  migrate:down:
+    desc: "Rollback last migration"
+    cmds:
+      - migrate -path migrations -database "{{.DB_URL}}" down 1
+
+  migrate:down:all:
+    desc: "Rollback ALL migrations (⚠️ destroys all data)"
+    prompt: "This will rollback ALL migrations. Are you sure? (y/n)"
+    cmds:
+      - migrate -path migrations -database "{{.DB_URL}}" down
+
+  migrate:status:
+    desc: "Show current migration version"
+    cmds:
+      - migrate -path migrations -database "{{.DB_URL}}" version
+
+  migrate:create:
+    desc: "Create new migration files (usage: task migrate:create NAME=add_something)"
+    cmds:
+      - migrate create -ext sql -dir migrations -seq {{.NAME}}
+    requires:
+      vars: [NAME]
+
+  migrate:force:
+    desc: "Force set migration version (usage: task migrate:force VERSION=5)"
+    cmds:
+      - migrate -path migrations -database "{{.DB_URL}}" force {{.VERSION}}
+    requires:
+      vars: [VERSION]
+
+  # ─────────────────────────────────────────────────────────────
+  # Seeding
+  # ─────────────────────────────────────────────────────────────
+  seed:
+    desc: "Seed database with demo data"
+    cmds:
+      - go run seed.go
+    env:
+      APP_ENV: local
+
+  # ─────────────────────────────────────────────────────────────
+  # Code Quality
+  # ─────────────────────────────────────────────────────────────
+  test:
+    desc: "Run all tests"
+    cmds:
+      - go test ./... -v -race -timeout 60s
+
+  test:coverage:
+    desc: "Run tests with coverage report"
+    cmds:
+      - go test ./... -coverprofile=coverage.out -covermode=atomic
+      - go tool cover -html=coverage.out -o coverage.html
+
+  lint:
+    desc: "Run golangci-lint"
+    cmds:
+      - golangci-lint run ./...
+    preconditions:
+      - sh: "command -v golangci-lint"
+        msg: "golangci-lint not found. Install from https://golangci-lint.run/usage/install/"
+
+  tidy:
+    desc: "Run go mod tidy"
+    cmds:
+      - go mod tidy
+
+  vet:
+    desc: "Run go vet"
+    cmds:
+      - go vet ./...
+
+  # ─────────────────────────────────────────────────────────────
+  # Swagger
+  # ─────────────────────────────────────────────────────────────
+  swagger:
+    desc: "Generate Swagger docs"
+    cmds:
+      - swag init -g cmd/api/main.go -o docs
+    preconditions:
+      - sh: "command -v swag"
+        msg: "swag not found. Run: go install github.com/swaggo/swag/cmd/swag@latest"
+
+  # ─────────────────────────────────────────────────────────────
+  # Docker
+  # ─────────────────────────────────────────────────────────────
+  docker:build:
+    desc: "Build Docker image"
+    cmds:
+      - docker build -t wealth360-api:local .
+
+  docker:run:
+    desc: "Run Docker container locally"
+    cmds:
+      - docker-compose up --build
+
+  docker:down:
+    desc: "Stop Docker containers"
+    cmds:
+      - docker-compose down
+
+  # ─────────────────────────────────────────────────────────────
+  # Security
+  # ─────────────────────────────────────────────────────────────
+  vuln:
+    desc: "Run govulncheck security scan"
+    cmds:
+      - govulncheck ./...
+    preconditions:
+      - sh: "command -v govulncheck"
+        msg: "govulncheck not found. Run: go install golang.org/x/vuln/cmd/govulncheck@latest"
+
+  # ─────────────────────────────────────────────────────────────
+  # Composite Tasks
+  # ─────────────────────────────────────────────────────────────
+  setup:
+    desc: "Full local setup: migrate + seed"
+    cmds:
+      - task: migrate:up
+      - task: seed
+
+  ci:
+    desc: "Run CI pipeline locally: vet + test + vuln"
+    cmds:
+      - task: vet
+      - task: tidy
+      - task: test
+      - task: vuln

@@ -5,3 +5,5 @@
 bin/
 tmp/
 vendor/
+CHANGELOG.md
+Development_Schedule.md
