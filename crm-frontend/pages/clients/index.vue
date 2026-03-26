@@ -33,7 +33,7 @@
           @click="showModal = true"
           class="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-extrabold transition-all shadow-lg shadow-indigo-500/25 active:scale-95"
         >
-          <CRMIcons.Add class="w-4 h-4" />
+          <Icon name="Add" class="w-4 h-4" />
           <span>Add Client</span>
         </button>
       </div>
@@ -62,7 +62,7 @@
 import { ref } from 'vue'
 import { useClientStore } from '@/features/clients/store/clientStore'
 import ClientModal from '@/features/clients/components/ClientModal.vue'
-import { CRMIcons } from '@/components/common/icons'
+
 
 definePageMeta({ 
   layout: 'default',

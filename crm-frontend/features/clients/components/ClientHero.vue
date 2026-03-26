@@ -14,12 +14,12 @@
                     <h1 class="text-2xl font-black -tracking-1 m-0 text-slate-900 dark:text-white">{{ client.fullName }}</h1>
                     <div class="flex items-center gap-1.5 flex-wrap text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                         <span class="inline-flex items-center gap-1">
-                            <CRMIcons.Email class="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+                            <Icon name="Email" class="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                             {{ client.email }}
                         </span>
                         <span class="text-slate-300 dark:text-slate-600">·</span>
                         <span class="inline-flex items-center gap-1">
-                            <CRMIcons.Phone class="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+                            <Icon name="Phone" class="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
                             {{ client.phone }}
                         </span>
                     </div>
@@ -35,19 +35,19 @@
                 <button
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-all duration-200 border border-slate-200 bg-white text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-slate-700 hover:-translate-y-0.5 shadow-sm"
                     @click="$emit('openContactModal')">
-                    <CRMIcons.Chat class="w-4 h-4" aria-hidden="true" />
+                    <Icon name="Chat" class="w-4 h-4" aria-hidden="true" />
                     Log Contact
                 </button>
                 <button
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-all duration-200 border border-slate-200 bg-white text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-slate-700 hover:-translate-y-0.5 shadow-sm"
                     @click="$emit('openTaskModal')">
-                    <CRMIcons.Tasks class="w-4 h-4" aria-hidden="true" />
+                    <Icon name="Tasks" class="w-4 h-4" aria-hidden="true" />
                     Add Task
                 </button>
 
                 <NuxtLink :to="`/clients/${client.id}/edit`"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-all duration-200 decoration-none border-none text-white bg-gradient-to-br from-indigo-500 to-purple-500 hover:opacity-90 hover:-translate-y-0.5 shadow-md hover:shadow-lg">
-                    <CRMIcons.Edit class="w-4 h-4" aria-hidden="true" />
+                    <Icon name="Edit" class="w-4 h-4" aria-hidden="true" />
                     Edit Profile
                 </NuxtLink>
             </div>
@@ -93,7 +93,7 @@ import { SEGMENT_CONFIG, RISK_PROFILES } from '@/shared/constants'
 import { STATUS_CONFIG } from '@/shared/constants/status'
 import { formatAUM } from '@/shared/utils/formatCurrency'
 import { formatRelative } from '@/shared/utils/formatDate'
-import { CRMIcons } from '@/components/common/icons'
+
 
 // 1. กำหนด Props
 const props = defineProps<{

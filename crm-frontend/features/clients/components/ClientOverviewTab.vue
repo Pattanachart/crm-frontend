@@ -5,7 +5,7 @@
             <!-- Personal Info -->
             <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/60 shadow-sm">
                 <h3 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
-                    <CRMIcons.User class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+                    <Icon name="User" class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
                     Personal Information
                 </h3>
                 <div class="flex flex-col gap-px">
@@ -41,7 +41,7 @@
             <!-- Account Info -->
             <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/60 shadow-sm">
                 <h3 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
-                    <CRMIcons.RiskProfile class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+                    <Icon name="RiskProfile" class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
                     Account Information
                 </h3>
                 <div class="flex flex-col gap-px">
@@ -93,7 +93,7 @@
             <!-- Address -->
             <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/60 shadow-sm">
                 <h3 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
-                    <CRMIcons.ArrowRight class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+                    <Icon name="ArrowRight" class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
                     Address
                 </h3>
                 <div v-if="client.address" class="flex flex-col gap-px">
@@ -134,7 +134,7 @@
             <!-- Tags & Notes -->
             <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/60 shadow-sm">
                 <h3 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
-                    <CRMIcons.Note class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+                    <Icon name="Note" class="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
                     Tags &amp; Notes
                 </h3>
                 <div v-if="client.tags?.length" class="flex flex-wrap gap-1.5 mb-3">
@@ -160,7 +160,7 @@ import type { Client } from '@/features/clients/types'
 import { SEGMENT_CONFIG, RISK_PROFILES } from '@/shared/constants'
 import { STATUS_CONFIG } from '@/shared/constants/status'
 import { formatDate } from '@/shared/utils/formatDate'
-import { CRMIcons } from '@/components/common/icons'
+
 
 const props = defineProps<{
     client: Client

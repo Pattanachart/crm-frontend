@@ -10,11 +10,11 @@
         <!-- ── Not Found ───────────────────────────────────── -->
         <div v-else-if="!client" class="flex flex-col items-center justify-center h-[320px] gap-4">
             <div class="w-14 h-14 rounded-xl bg-amber-100 text-amber-500 dark:bg-amber-500/15 dark:text-amber-400 flex items-center justify-center">
-                <CRMIcons.Warning class="w-6 h-6" aria-hidden="true" />
+                <Icon name="Warning" class="w-6 h-6" aria-hidden="true" />
             </div>
             <h2 class="text-2xl font-bold m-0 text-slate-800 dark:text-slate-200">Client Not Found</h2>
             <NuxtLink to="/clients" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors decoration-none">
-                <CRMIcons.Back class="w-4 h-4" aria-hidden="true" />
+                <Icon name="Back" class="w-4 h-4" aria-hidden="true" />
                 Back to Clients
             </NuxtLink>
         </div>
@@ -25,7 +25,7 @@
             <!-- Back nav -->
             <div class="flex items-center gap-2 text-sm">
                 <NuxtLink to="/clients" class="inline-flex items-center gap-2 font-medium text-indigo-500 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 decoration-none transition-colors">
-                    <CRMIcons.Back class="w-3.5 h-3.5" aria-hidden="true" />
+                    <Icon name="Back" class="w-3.5 h-3.5" aria-hidden="true" />
                     Clients
                 </NuxtLink>
                 <span class="text-slate-300 dark:text-slate-600">/</span>
@@ -79,7 +79,8 @@ import { useClientStore } from '@/features/clients/store/clientStore'
 import { useTaskStore } from '@/features/tasks/store/taskStore'
 import { useCommunicationStore } from '@/features/communications/store/communicationsStore'
 import { usePortfolioStore } from '@/features/portfolios/store/portfolioStore'
-import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
+import type { CRMIconKey } from '@/components/common/icons/crm-icons'
+
 import ClientHero from '@/features/clients/components/ClientHero.vue'
 import ClientTabs from '@/features/clients/components/ClientTabs.vue'
 import ClientOverviewTab from '@/features/clients/components/ClientOverviewTab.vue'

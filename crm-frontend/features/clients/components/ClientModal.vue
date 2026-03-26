@@ -9,7 +9,7 @@
             <p class="text-xs text-slate-500 font-medium mt-0.5">Register a new client into the CRM system</p>
           </div>
           <button @click="close" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-            <CRMIcons.Close class="w-4 h-4 text-slate-500" />
+            <Icon name="Close" class="w-4 h-4 text-slate-500" />
           </button>
         </div>
 
@@ -108,7 +108,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
-import { CRMIcons } from '@/components/common/icons'
+
 
 const props = defineProps<{
   modelValue: boolean

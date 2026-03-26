@@ -29,7 +29,7 @@
         </div>
         <div v-else class="flex flex-col items-center justify-center py-20 px-4 text-center">
             <div class="w-16 h-16 rounded-3xl bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center text-slate-300 dark:text-slate-700 mb-4">
-                <CRMIcons.Chat class="w-8 h-8" />
+                <Icon name="Chat" class="w-8 h-8" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-200 m-0">No history yet</h3>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">Start logging communications with this client to build a detailed history.</p>
@@ -37,10 +37,12 @@
     </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts"> 
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons/crm-icons'
+
 import { computed } from 'vue'
 import { formatDateTime } from '@/shared/utils/formatDate'
-import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
+
 
 import type { CommunicationLog } from '@/features/communications/types'
 

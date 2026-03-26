@@ -50,7 +50,7 @@
         </div>
         <div v-else class="flex flex-col items-center justify-center py-20 px-4 text-center w-full col-span-full">
             <div class="w-16 h-16 rounded-3xl bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center text-slate-300 dark:text-slate-700 mb-4">
-                <CRMIcons.PortfolioChart class="w-8 h-8" />
+                <Icon name="PortfolioChart" class="w-8 h-8" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-200 m-0">No holdings found</h3>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">This client doesn't have any active investment portfolios at the moment.</p>
@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { formatAUM, formatCurrency, formatPercent } from '@/shared/utils/formatCurrency'
 import { formatRelative } from '@/shared/utils/formatDate'
-import { CRMIcons } from '@/components/common/icons'
+
 import type { Portfolio } from '@/features/portfolios/types'
 
 defineProps<{

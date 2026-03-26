@@ -28,7 +28,7 @@
                     <div class="flex items-center gap-2">
                         <span class="flex items-center gap-1 text-xs" 
                               :class="{ 'text-red-500 dark:text-red-400 font-semibold': isTaskOverdue(task), 'text-slate-400 dark:text-slate-500': !isTaskOverdue(task) }">
-                            <CRMIcons.Calendar class="w-3 h-3" aria-hidden="true" />
+                            <Icon name="Calendar" class="w-3 h-3" aria-hidden="true" />
                             {{ formatDate(task.dueDate) }}
                         </span>
                     </div>
@@ -37,7 +37,7 @@
         </div>
         <div v-else class="flex flex-col items-center justify-center py-20 px-4 text-center">
             <div class="w-16 h-16 rounded-3xl bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center text-slate-300 dark:text-slate-700 mb-4">
-                <CRMIcons.Tasks class="w-8 h-8" />
+                <Icon name="Tasks" class="w-8 h-8" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-200 m-0">No active tasks</h3>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">All clear! There are no pending tasks for this client at the moment.</p>
@@ -48,7 +48,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatDate } from '@/shared/utils/formatDate'
-import { CRMIcons } from '@/components/common/icons'
+
 import type { Task } from '@/features/tasks/types'
 
 const priorityConfig: Record<string, { color: string; bgColor: string }> = {

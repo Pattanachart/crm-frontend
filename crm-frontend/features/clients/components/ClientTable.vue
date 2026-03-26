@@ -6,7 +6,7 @@
       
       <!-- Search Input -->
       <div class="search-box relative flex items-center group flex-1 min-w-[280px]">
-        <CRMIcons.Search class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
+        <Icon name="Search" class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
         <input 
           v-model="globalFilter" 
           type="text" 
@@ -19,7 +19,7 @@
           class="absolute right-3 p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-600 transition-colors" 
           @click="clearSearch"
         >
-          <CRMIcons.Close class="w-3.5 h-3.5" aria-hidden="true" />
+          <Icon name="Close" class="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -45,7 +45,7 @@
       <div class="action-group ml-auto flex items-center gap-4">
         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ total }} Clients</span>
         <NuxtLink to="/clients/create" class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-500/20 active:scale-95 transition-all decoration-none">
-          <CRMIcons.Plus class="w-4 h-4" />
+          <Icon name="Plus" class="w-4 h-4" />
           <span>New Client</span>
         </NuxtLink>
       </div>
@@ -54,7 +54,7 @@
     <!-- Error Message -->
     <div v-if="error" class="mx-4 mt-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50 rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
       <div class="w-8 h-8 rounded-full bg-red-100 dark:bg-red-800/40 flex items-center justify-center text-red-600 dark:text-red-400">
-        <CRMIcons.Close class="w-4 h-4" />
+        <Icon name="Close" class="w-4 h-4" />
       </div>
       <div class="flex-1">
         <p class="text-xs font-bold text-red-800 dark:text-red-300">Data Fetching Error</p>
@@ -81,9 +81,9 @@
               <div class="flex items-center gap-2">
                 <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
                 <span v-if="header.column.getCanSort()" class="text-slate-400 dark:text-slate-600 transition-colors">
-                  <CRMIcons.SortAsc v-if="header.column.getIsSorted() === 'asc'" class="w-3.5 h-3.5 text-indigo-500" />
-                  <CRMIcons.SortDesc v-else-if="header.column.getIsSorted() === 'desc'" class="w-3.5 h-3.5 text-indigo-500" />
-                  <CRMIcons.Sort v-else class="w-3.5 h-3.5 opacity-40 group-hover:opacity-100" />
+                  <Icon name="SortAsc" v-if="header.column.getIsSorted() === 'asc'" class="w-3.5 h-3.5 text-indigo-500" />
+                  <Icon name="SortDesc" v-else-if="header.column.getIsSorted() === 'desc'" class="w-3.5 h-3.5 text-indigo-500" />
+                  <Icon name="Sort" v-else class="w-3.5 h-3.5 opacity-40 group-hover:opacity-100" />
                 </span>
               </div>
             </th>
@@ -103,7 +103,7 @@
             <td :colspan="columns.length" class="py-24 text-center">
               <div class="flex flex-col items-center gap-4 max-w-sm mx-auto">
                 <div class="w-16 h-16 rounded-3xl bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center text-slate-300 dark:text-slate-700">
-                  <CRMIcons.Clients class="w-8 h-8" />
+                  <Icon name="Clients" class="w-8 h-8" />
                 </div>
                 <div class="space-y-1">
                   <p class="text-base font-bold text-slate-900 dark:text-slate-200">No clients found</p>
@@ -151,14 +151,14 @@
           :disabled="currentPage === 1"
           class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:text-indigo-400 dark:hover:border-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
         >
-          <CRMIcons.ChevronsLeft class="w-4 h-4" />
+          <Icon name="ChevronsLeft" class="w-4 h-4" />
         </button>
         <button 
           @click="goToPage(currentPage - 1)" 
           :disabled="currentPage === 1"
           class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:text-indigo-400 dark:hover:border-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
         >
-          <CRMIcons.ChevronLeft class="w-4 h-4" />
+          <Icon name="ChevronLeft" class="w-4 h-4" />
         </button>
 
         <template v-for="(p, i) in visiblePages" :key="i">
@@ -180,14 +180,14 @@
           :disabled="currentPage === pageCount"
           class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:text-indigo-400 dark:hover:border-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
         >
-          <CRMIcons.ChevronRight class="w-4 h-4" />
+          <Icon name="ChevronRight" class="w-4 h-4" />
         </button>
         <button 
           @click="goToPage(pageCount)" 
           :disabled="currentPage === pageCount"
           class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:text-indigo-400 dark:hover:border-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
         >
-          <CRMIcons.ChevronsRight class="w-4 h-4" />
+          <Icon name="ChevronsRight" class="w-4 h-4" />
         </button>
       </div>
 
@@ -204,7 +204,9 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts"> 
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons/crm-icons'
+
 import {
   useVueTable,
   getCoreRowModel,
@@ -219,7 +221,7 @@ import { STATUS_CONFIG } from '@/shared/constants/status'
 import { formatAUM } from '@/shared/utils/formatCurrency'
 import { formatRelative } from '@/shared/utils/formatDate'
 import type { ClientListItem } from '@/features/clients/types'
-import { CRMIcons } from '@/components/common/icons'
+
 import { useClientStore } from '@/features/clients/store/clientStore'
 
 // Components

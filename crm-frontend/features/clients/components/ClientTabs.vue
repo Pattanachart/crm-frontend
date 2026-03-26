@@ -11,8 +11,7 @@
       ]"
       @click="$emit('update:modelValue', tab.key)"
     >
-      <component 
-        :is="CRMIcons[tab.iconKey]" 
+      <Icon :name="tab.iconKey" 
         class="w-4 h-4 transition-transform group-hover:scale-110" 
         aria-hidden="true" 
       />
@@ -32,8 +31,10 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
+<script setup lang="ts"> 
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons/crm-icons'
+
+
 
 interface TabItem {
   key: string
