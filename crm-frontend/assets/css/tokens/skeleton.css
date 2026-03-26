@@ -1,0 +1,27 @@
+/* Skeleton Design Tokens */
+:root {
+  --skeleton-base: 210 40% 96%;
+  --skeleton-highlight: 210 40% 92%;
+  --skeleton-border: 210 40% 88%;
+  --skeleton-text: 210 40% 48%;
+}
+
+.dark {
+  --skeleton-base: 215 28% 17%;
+  --skeleton-highlight: 215 28% 21%;
+  --skeleton-border: 215 28% 24%;
+  --skeleton-text: 215 28% 78%;
+}
+
+/* Brand-specific tokens */
+.crm-theme {
+  --skeleton-base: 200 80% 96%;
+  --skeleton-highlight: 200 80% 92%;
+  --skeleton-border: 200 80% 88%;
+}
+
+.fintech-theme {
+  --skeleton-base: 142 71% 95%;
+  --skeleton-highlight: 142 71% 90%;
+  --skeleton-border: 142 71% 85%;
+}

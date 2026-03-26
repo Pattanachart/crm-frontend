@@ -1,0 +1,159 @@
+basePath: /api/v1
+definitions:
+  model.ClientResponse:
+    properties:
+      aum:
+        type: number
+      aum_tier:
+        type: string
+      created_at:
+        type: string
+      date_of_birth:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      risk_profile:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.CreateClientRequest:
+    properties:
+      aum:
+        type: number
+      date_of_birth:
+        type: string
+      full_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      risk_profile:
+        enum:
+        - Conservative
+        - Moderate
+        - Aggressive
+        type: string
+    required:
+    - aum
+    - full_name
+    - risk_profile
+    type: object
+  server.APIResponse:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/server.AppError'
+      pagination:
+        $ref: '#/definitions/server.PaginationMeta'
+      request_id:
+        type: string
+    type: object
+  server.AppError:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+      request_id:
+        type: string
+    type: object
+  server.PaginationMeta:
+    properties:
+      current_page:
+        type: integer
+      per_page:
+        type: integer
+      total_pages:
+        type: integer
+      total_records:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: green@wealth360.com
+    name: Green (Principal Architect)
+  description: Enterprise-grade CRM Backend for Wealth Management.
+  title: Wealth360 CRM API
+  version: "1.0"
+paths:
+  /clients:
+    get:
+      description: Get a paginated list of wealth management clients
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/server.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.ClientResponse'
+                  type: array
+                pagination:
+                  $ref: '#/definitions/server.PaginationMeta'
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/server.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: List all clients
+      tags:
+      - clients
+    post:
+      consumes:
+      - application/json
+      description: Register a new wealth management client with automatic AUM tiering
+      parameters:
+      - description: Client Data
+        in: body
+        name: client
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateClientRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/server.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ClientResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a new client
+      tags:
+      - clients
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
