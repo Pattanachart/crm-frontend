@@ -18,7 +18,9 @@
     </Card>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts"> 
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons/crm-icons'
+
 import { computed } from 'vue'
 import Card from '@/components/ui/card/Card.vue'
 import CardHeader from '@/components/ui/card/CardHeader.vue'
@@ -26,7 +28,7 @@ import CardContent from '@/components/ui/card/CardContent.vue'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
 
 import { formatAUM, formatNumber } from '@/shared/utils/formatCurrency'
-import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
+
 
 interface Props {
     label: string

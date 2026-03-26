@@ -18,7 +18,7 @@
       <div class="header-right">
         <ClientOnly>
           <button class="btn-refresh-modern bg-white border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:enabled:bg-indigo-50 hover:enabled:border-indigo-200 hover:enabled:text-indigo-600 dark:hover:enabled:bg-indigo-500/10 dark:hover:enabled:border-indigo-500/40 dark:hover:enabled:text-indigo-400" @click="reload" :disabled="loading">
-            <CRMIcons.Refresh :class="['refresh-icon-modern', { spinning: loading }]" aria-hidden="true" />
+            <Icon name="Refresh" :class="['refresh-icon-modern', { spinning: loading }]" aria-hidden="true" />
             <span>Refresh</span>
           </button>
         </ClientOnly>
@@ -34,7 +34,7 @@
     <Transition name="slide-down">
       <div v-if="kpi && kpi.riskMismatchCount > 0" class="alert-banner bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20">
         <div class="alert-icon-wrap bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
-          <CRMIcons.Warning class="w-4 h-4" aria-hidden="true" />
+          <Icon name="Warning" class="w-4 h-4" aria-hidden="true" />
         </div>
         <div class="alert-content">
           <span class="alert-text text-amber-800 dark:text-amber-200">
@@ -43,7 +43,7 @@
         </div>
         <button class="alert-action bg-amber-100 border-amber-300 text-amber-700 dark:bg-amber-500/20 dark:border-amber-500/30 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-500/30" @click="$router.push('/clients?filter=risk-mismatch')">
           Review Now
-          <CRMIcons.ChevronRight class="w-3 h-3" aria-hidden="true" />
+          <Icon name="ChevronRight" class="w-3 h-3" aria-hidden="true" />
         </button>
         <button class="alert-close text-amber-400 dark:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-500/10" @click="dismissAlert" aria-label="Dismiss">×</button>
       </div>
@@ -67,12 +67,12 @@
               :class="{ 'kpi-card-featured bg-gradient-to-br from-indigo-50/80 to-purple-50/60 border-indigo-200/60 dark:from-indigo-900/20 dark:to-purple-900/15 dark:border-indigo-500/25': card.featured }">
               <div class="kpi-top-modern">
                 <div class="kpi-icon-modern" :style="{ background: card.iconBg, color: card.iconColor }">
-                  <component :is="CRMIcons[card.iconKey as keyof typeof CRMIcons]" class="w-5 h-5" aria-hidden="true" />
+                  <Icon :name="card.iconKey as CRMIconKey" class="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div v-if="card.trend !== undefined" class="kpi-trend"
                   :class="card.trend >= 0 ? 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10' : 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-500/10'">
-                  <CRMIcons.TrendingUp v-if="card.trend >= 0" class="w-3 h-3" aria-hidden="true" />
-                  <CRMIcons.TrendingDown v-else class="w-3 h-3" aria-hidden="true" />
+                  <Icon name="TrendingUp" v-if="card.trend >= 0" class="w-3 h-3" aria-hidden="true" />
+                  <Icon name="TrendingDown" v-else class="w-3 h-3" aria-hidden="true" />
                   {{ Math.abs(card.trend).toFixed(1) }}%
                 </div>
               </div>
@@ -142,7 +142,7 @@
                     <TransitionGroup name="feed">
                       <div v-for="a in recentActivities" :key="a.id" class="feed-item hover:bg-slate-50 dark:hover:bg-white/5">
                         <div class="feed-icon" :style="{ background: a.iconBg }">
-                          <component :is="CRMIcons[a.iconKey as keyof typeof CRMIcons]" class="w-4 h-4" aria-hidden="true" />
+                          <Icon :name="a.iconKey as CRMIconKey" class="w-4 h-4" aria-hidden="true" />
                         </div>
                         <div class="feed-body">
                           <p class="feed-desc text-slate-700 dark:text-slate-200">{{ a.desc }}</p>
@@ -179,7 +179,8 @@
 <script setup lang="ts">
 import { formatRelative } from '@/shared/utils/formatDate'
 import { formatAUM, formatNumber } from '@/shared/utils/formatCurrency'
-import { CRMIcons, type CRMIconKey } from '@/components/common/icons'
+import type { CRMIconKey } from '@/components/common/icons/crm-icons'
+
 
 // Import dashboard components
 import DashboardAUMChart from '~/features/dashboard/components/AUMChart.vue'

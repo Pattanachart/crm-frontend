@@ -1,6 +1,6 @@
 <template>
     <Alert v-if="mismatchCount > 0" variant="destructive" class="risk-alert">
-        <CRMIcons.RiskProfile class="w-4 h-4" aria-hidden="true" />
+        <Icon name="RiskProfile" class="w-4 h-4" aria-hidden="true" />
         <AlertTitle class="alert-title">Risk Mismatch Detected</AlertTitle>
         <AlertDescription class="alert-desc">
             <span>
@@ -8,7 +8,7 @@
                 {{ mismatchCount > 1 ? 'have' : 'has' }} portfolio risks exceeding their defined risk profile.
             </span>
             <Button variant="outline" size="sm" class="review-btn" @click="emit('review')">
-                <CRMIcons.View class="w-3 h-3" aria-hidden="true" />
+                <Icon name="View" class="w-3 h-3" aria-hidden="true" />
                 Review Portfolios
             </Button>
         </AlertDescription>
@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { CRMIcons } from '@/components/common/icons'
+
 
 defineProps<{ mismatchCount: number }>()
 const emit = defineEmits<{ review: [] }>()

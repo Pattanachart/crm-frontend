@@ -8,7 +8,7 @@
             </div>
             <NuxtLink to="/tasks" class="view-all">
                 View all
-                <CRMIcons.ChevronRight class="view-all-icon" aria-hidden="true" />
+                <Icon name="ChevronRight" class="view-all-icon" aria-hidden="true" />
             </NuxtLink>
         </div>
 
@@ -34,11 +34,11 @@
                     <!-- Bottom row: client + date -->
                     <div class="task-bottom">
                         <div class="task-client">
-                            <CRMIcons.User class="client-icon" aria-hidden="true" />
+                            <Icon name="User" class="client-icon" aria-hidden="true" />
                             <span>{{ task.clientName }}</span>
                         </div>
                         <div class="task-date" :class="{ 'date-overdue': isOverdue(task.dueDate) }">
-                            <CRMIcons.Calendar class="date-icon" aria-hidden="true" />
+                            <Icon name="Calendar" class="date-icon" aria-hidden="true" />
                             <span>{{ formatDate(task.dueDate) }}</span>
                         </div>
                     </div>
@@ -49,7 +49,7 @@
         <!-- Empty state -->
         <div v-else class="tasks-empty">
             <div class="empty-icon-wrap">
-                <CRMIcons.Success class="empty-check" aria-hidden="true" />
+                <Icon name="Success" class="empty-check" aria-hidden="true" />
             </div>
             <p class="empty-title">All caught up!</p>
             <p class="empty-desc">No upcoming tasks at the moment</p>
@@ -61,7 +61,7 @@
 import { PRIORITY_CONFIG } from '@/shared/constants/status'
 import { formatDate, isOverdue } from '@/shared/utils/formatDate'
 import type { Task } from '@/features/clients/types'
-import { CRMIcons } from '@/components/common/icons'
+
 
 defineProps<{ tasks: readonly Task[] }>()
 </script>

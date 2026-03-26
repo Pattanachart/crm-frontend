@@ -9,7 +9,7 @@
       
       <div class="flex items-center gap-3">
         <button class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition-all shadow-sm">
-          <CRMIcons.Filter class="w-4 h-4" />
+          <Icon name="Filter" class="w-4 h-4" />
           <span>All Clients</span>
         </button>
       </div>
@@ -18,11 +18,11 @@
     <!-- Stats Overview -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="stat-card bg-indigo-600 p-5 rounded-[20px] text-white shadow-lg shadow-indigo-500/20 relative overflow-hidden group">
-            <CRMIcons.Portfolio class="absolute -right-2 -bottom-2 w-24 h-24 opacity-10 group-hover:scale-110 transition-transform" />
+            <Icon name="Portfolio" class="absolute -right-2 -bottom-2 w-24 h-24 opacity-10 group-hover:scale-110 transition-transform" />
             <span class="text-[10px] uppercase font-bold opacity-80 tracking-wider">Total Portfolio AUM</span>
             <div class="text-2xl font-extrabold mt-1 tabular-nums">{{ formatAUM(totalMarketValue) }}</div>
             <div class="flex items-center gap-1.5 mt-2 text-[11px] font-bold">
-                <CRMIcons.TrendingUp class="w-3.5 h-3.5" />
+                <Icon name="TrendingUp" class="w-3.5 h-3.5" />
                 <span>+4.2% from last month</span>
             </div>
         </div>
@@ -71,7 +71,7 @@
             <div class="flex-1">
                 <PerformanceTrendChart v-if="aumHistory.length" :data="aumHistory" />
                 <div v-else class="h-full flex flex-col items-center justify-center opacity-50">
-                    <CRMIcons.Analytics class="w-12 h-12 text-slate-200 dark:text-slate-800 mb-3" />
+                    <Icon name="Analytics" class="w-12 h-12 text-slate-200 dark:text-slate-800 mb-3" />
                     <p class="text-sm text-slate-400 font-medium italic">Loading historical performance...</p>
                 </div>
             </div>
@@ -83,7 +83,7 @@
 <script setup lang="ts">
 import { usePortfolioStore } from '@/features/portfolios/store/portfolioStore'
 import { useDashboardStore } from '@/features/dashboard/store/dashboardStore'
-import { CRMIcons } from '@/components/common/icons'
+
 import { formatAUM } from '@/shared/utils/formatCurrency'
 import AssetAllocationChart from '@/features/portfolios/components/AssetAllocationChart.vue'
 import PerformanceTrendChart from '@/features/portfolios/components/PerformanceTrendChart.vue'
