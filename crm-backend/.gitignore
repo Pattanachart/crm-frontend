@@ -1,9 +1,53 @@
+# Environment variables
 .env
 .env.local
 .env.production
+!.env.example
+
+# Binaries and build artifacts
 *.exe
 bin/
 tmp/
 vendor/
-CHANGELOG.md
-Development_Schedule.md
+*.so
+*.dylib
+*.dll
+
+# Go specific
+*.test
+*.prof
+coverage.out
+go.work
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Documentation files (except README.md)
+*.md
+!README.md
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+*.tmp
+*.temp

@@ -118,6 +118,11 @@ func main() {
 	analyticsHandler := handler.NewAnalyticsHandler(analyticsService, zlog)
 	authenticationHandler := authHandler.NewAuthHandler(authService, zlog)
 
+	// Set Gin mode based on Env
+	if cfg.Env == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+	
 	// Initialize Gin engine
 	router := gin.New()
 

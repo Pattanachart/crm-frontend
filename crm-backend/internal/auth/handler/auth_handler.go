@@ -64,7 +64,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	c.SetCookie("access_token", res.AccessToken, 15*60, "/api/v1", "", true, true)
 	// 3. CSRF Token (Secure, Readable by Frontend JS)
 	csrfToken := uuid.New().String()
-	c.SetCookie("csrf_token", csrfToken, 15*60, "/api/v1", "", true, false)
+	// Path "/" is required so frontend JS on any page (e.g. /dashboard) can read via document.cookie
+	// access_token & refresh_token keep restricted paths for security (sent only to /api/v1/*)
+	c.SetCookie("csrf_token", csrfToken, 15*60, "/", "", true, false)
 
 	// Hide Access Token from JS Memory (XSS Protection)
 	res.AccessToken = "HIDDEN_IN_COOKIE"
@@ -98,7 +100,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 	c.SetCookie("refresh_token", newRefresh, 7*24*60*60, "/api/v1/auth", "", true, true)
 	c.SetCookie("access_token", res.AccessToken, 15*60, "/api/v1", "", true, true)
 	csrfToken := uuid.New().String()
-	c.SetCookie("csrf_token", csrfToken, 15*60, "/api/v1", "", true, false)
+	c.SetCookie("csrf_token", csrfToken, 15*60, "/", "", true, false)
 
 	res.AccessToken = "HIDDEN_IN_COOKIE"
 
@@ -120,7 +122,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	c.SetSameSite(http.SameSiteNoneMode)
 	c.SetCookie("refresh_token", "", -1, "/api/v1/auth", "", true, true)
 	c.SetCookie("access_token", "", -1, "/api/v1", "", true, true)
-	c.SetCookie("csrf_token", "", -1, "/api/v1", "", true, false)
+	c.SetCookie("csrf_token", "", -1, "/", "", true, false)
 
 	server.JSONSuccess(c, http.StatusOK, map[string]string{"message": "logged out securely"})
 }
@@ -152,7 +154,7 @@ func (h *AuthHandler) LogoutAll(c *gin.Context) {
 	c.SetSameSite(http.SameSiteNoneMode)
 	c.SetCookie("refresh_token", "", -1, "/api/v1/auth", "", true, true)
 	c.SetCookie("access_token", "", -1, "/api/v1", "", true, true)
-	c.SetCookie("csrf_token", "", -1, "/api/v1", "", true, false)
+	c.SetCookie("csrf_token", "", -1, "/", "", true, false)
 
 	server.JSONSuccess(c, http.StatusOK, map[string]string{"message": "all active sessions revoked"})
 }
