@@ -60,16 +60,21 @@ type AuthAuditLog struct {
 	// ✅ No UpdatedAt — auth audit logs are immutable compliance records
 }
 
-// Role defines the authorization group name (global, not tenant-scoped)
+// Role defines the authorization group name (global, not tenant-scoped).
+// NOTE: Unique constraint on `name` is managed by SQL migration 000003.
+// DO NOT add gorm:"uniqueIndex" here — it causes AutoMigrate to attempt
+// creating a duplicate constraint (uni_roles_name) which fails at startup.
 type Role struct {
 	ID   uuid.UUID `gorm:"type:uuid;primaryKey"`
-	Name string    `gorm:"uniqueIndex"`
+	Name string    `gorm:"type:varchar(255);not null"`
 }
 
-// Permission specifies atomic features (e.g. "client:read")
+// Permission specifies atomic features (e.g. "client:read").
+// NOTE: Unique constraint on `name` is managed by SQL migration 000003.
+// DO NOT add gorm:"uniqueIndex" here — same reason as Role above.
 type Permission struct {
 	ID   uuid.UUID `gorm:"type:uuid;primaryKey"`
-	Name string    `gorm:"uniqueIndex"`
+	Name string    `gorm:"type:varchar(255);not null"`
 }
 
 // RolePermission creates a many-to-many junction

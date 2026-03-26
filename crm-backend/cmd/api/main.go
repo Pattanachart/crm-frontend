@@ -126,6 +126,19 @@ func main() {
 	// Initialize Gin engine
 	router := gin.New()
 
+	// 🌐 Root Endpoint — Render health probe + API consumers discovery
+	// Returns service metadata so anyone hitting / knows what they're talking to.
+	router.GET("/", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"service":     "wealth360-api",
+			"version":     "1.0.0",
+			"status":      "running",
+			"environment": cfg.Env,
+			"docs":        "/swagger/index.html",
+			"health":      "/api/v1/health",
+		})
+	})
+
 	// 🔥 ป้องกัน IP Spoofing (X-Forwarded-For Bypass)
 	// ปิดการไว้ใจ Proxy ทั้งหมด (ถ้า Deploy บน Cloud/AWS ค่อยใส่ IP LoadBalancer)
 	router.SetTrustedProxies(nil)
