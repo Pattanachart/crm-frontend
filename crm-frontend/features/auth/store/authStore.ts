@@ -1,7 +1,5 @@
 import { defineStore } from "pinia";
 import {
-  AUTH_TOKEN_KEY,
-  AUTH_REFRESH_KEY,
   AUTH_USER_KEY,
   AUTH_REDIRECT_LOGIN,
   AUTH_REDIRECT_HOME,
@@ -13,8 +11,9 @@ import type { AuthUser, UserRole, AuthLoginPayload, AuthApiResponse } from "../t
 const getAuthRepo = () => authRepository();
 
 /**
- * Auth Store (Pinia)
- * Manages authentication state and permissions
+ * Auth Store (Pinia) — Cookie-Based BFF Pattern
+ * Tokens are managed by HttpOnly cookies (browser handles them automatically).
+ * Only user info + permissions are stored in localStorage for UI hydration.
  */
 export const useAuthStore = defineStore("auth", () => {
   // ── State ────────────────────────────────────────
@@ -50,6 +49,11 @@ export const useAuthStore = defineStore("auth", () => {
   });
 
   // ── Actions ──────────────────────────────────────
+
+  /**
+   * Check if the user has an active session by calling /auth/refresh
+   * If the HttpOnly cookie is valid, backend will respond with 200
+   */
   const checkAuth = async (): Promise<void> => {
     if (import.meta.server) return;
 
@@ -57,26 +61,39 @@ export const useAuthStore = defineStore("auth", () => {
     error.value = null;
 
     try {
-      const token = localStorage.getItem(AUTH_TOKEN_KEY);
-      if (!token) {
-        clearState();
-        return;
+      // Try to hydrate from localStorage first (instant UI)
+      const cached = localStorage.getItem(AUTH_USER_KEY);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          user.value = parsed.user || null;
+          permissions.value = parsed.permissions || [];
+          isAuthenticated.value = true;
+        } catch {
+          localStorage.removeItem(AUTH_USER_KEY);
+        }
       }
 
-      const response = await getAuthRepo().verify(token);
+      // Verify session is still valid via cookie-based refresh
+      const response = await getAuthRepo().verify();
 
-      if (response?.valid && response.user) {
-        setAuthState(response);
+      if (response?.valid) {
+        // Session is valid — keep current hydrated state
+        isAuthenticated.value = true;
       } else {
-        await logout();
+        clearState();
       }
     } catch {
-      await logout();
+      clearState();
     } finally {
       isCheckingAuth.value = false;
     }
   };
 
+  /**
+   * Login with email/password
+   * Backend sets HttpOnly cookies automatically
+   */
   const login = async (credentials: AuthLoginPayload): Promise<void> => {
     error.value = null;
 
@@ -92,6 +109,9 @@ export const useAuthStore = defineStore("auth", () => {
     }
   };
 
+  /**
+   * Logout — revoke session and clear state
+   */
   const logout = async (): Promise<void> => {
     await getAuthRepo().logout();
     clearState();
@@ -99,24 +119,26 @@ export const useAuthStore = defineStore("auth", () => {
   };
 
   // ── Private helpers ──────────────────────────────
-  const setAuthState = (response: AuthApiResponse): void => {
-    if (process.client) {
-      localStorage.setItem(AUTH_TOKEN_KEY, response.token);
-      if (response.refreshToken) {
-        localStorage.setItem(AUTH_REFRESH_KEY, response.refreshToken);
-      }
-      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(response.user));
-    }
 
+  /**
+   * Set auth state — only persist user info to localStorage (NOT tokens)
+   */
+  const setAuthState = (response: AuthApiResponse): void => {
     user.value = response.user;
     permissions.value = response.permissions ?? [];
     isAuthenticated.value = true;
+
+    // Persist user info for UI hydration only (NOT security-sensitive)
+    if (process.client) {
+      localStorage.setItem(
+        AUTH_USER_KEY,
+        JSON.stringify({ user: response.user, permissions: response.permissions })
+      );
+    }
   };
 
   const clearState = (): void => {
     if (process.client) {
-      localStorage.removeItem(AUTH_TOKEN_KEY);
-      localStorage.removeItem(AUTH_REFRESH_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
     }
     user.value = null;
