@@ -16,9 +16,11 @@ import {
 
   // CRUD Actions
   Plus,
+  Minus,
   Pencil,
   Trash2,
   Eye,
+  EyeOff,
 
   // Table / Search
   Search,
@@ -27,15 +29,19 @@ import {
   ArrowDown,
   Filter,
   X,
+  XCircle,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   ChevronLeft,
+  ChevronDown,
 
   // Status
+  Check,
   CheckCircle,
   AlertCircle,
   AlertTriangle,
+  ShieldCheck,
 
   // Dashboard KPI
   DollarSign,
@@ -57,6 +63,7 @@ import {
   Calendar,
   FileText,
   Handshake,
+  Lock,
 
   // System
   Bell,
@@ -84,11 +91,15 @@ export const CRMIcons = {
   Add: Plus,
   Edit: Pencil,
   Delete: Trash2,
-  View: Eye,
+  View: Eye,           // action: ดูรายละเอียด (table row action)
+  Eye: Eye,            // ui: toggle แสดง password
+  EyeOff: EyeOff,     // ui: toggle ซ่อน password
   Back: ArrowLeft,
   Next: ChevronRight,
   Close: X,
+  XCircle: XCircle,
   Plus: Plus,
+  Minus: Minus,
 
   // ── Table / Search ─────────────────────────────────────
   Search: Search,
@@ -103,11 +114,14 @@ export const CRMIcons = {
   ChevronsLeft: ChevronsLeft,
   ChevronsRight: ChevronsRight,
   ChevronLeft: ChevronLeft,
+  ChevronDown: ChevronDown,
 
   // ── Status ─────────────────────────────────────────────
+  Check: Check,
   Success: CheckCircle,
   Error: AlertCircle,
   Warning: AlertTriangle,
+  ShieldCheck: ShieldCheck,
 
   // ── Dashboard KPI ──────────────────────────────────────
   TotalClients: Users,
@@ -133,6 +147,7 @@ export const CRMIcons = {
   PortfolioChart: PieChart,
   Calendar: Calendar,
   CalendarClock: CalendarClock,
+  Lock: Lock,
 
   // ── System ─────────────────────────────────────────────
   Bell: Bell,
