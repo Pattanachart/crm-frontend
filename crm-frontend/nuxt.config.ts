@@ -63,7 +63,7 @@ export default defineNuxtConfig({
   // ── Runtime Config ─────────────────────────────────────────
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE,
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || "/api",
       apiTimeout: Number(process.env.NUXT_PUBLIC_API_TIMEOUT) || 10000,
 
       appName: process.env.NUXT_PUBLIC_APP_NAME,
@@ -81,6 +81,16 @@ export default defineNuxtConfig({
   // ── Enterprise Config ────────────────────────────────────────
   nitro: {
     compressPublicAssets: true,
+    // 🔥 Dev Proxy: Forward /api → Go backend (makes cookies same-origin in dev)
+    // Without this, document.cookie on localhost:3000 cannot read csrf_token
+    // set by localhost:8080 (cross-origin cookie isolation by browser)
+    devProxy: {
+      "/api": {
+        target: "http://localhost:8080/api",
+        changeOrigin: true,
+        prependPath: true,
+      },
+    },
   },
 
   // ── Route Rules (Security Headers) ─────────────────────────
@@ -91,8 +101,8 @@ export default defineNuxtConfig({
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Content-Security-Policy": process.env.NODE_ENV === "development"
-          ? "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' http://localhost:8080 ws:; font-src 'self' https://fonts.gstatic.com data:;"
-          : "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' http://localhost:8080; font-src 'self' https://fonts.gstatic.com data:;",
+          ? "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' ws:; font-src 'self' https://fonts.gstatic.com data:;"
+          : "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self'; font-src 'self' https://fonts.gstatic.com data:;",
       },
     },
   },

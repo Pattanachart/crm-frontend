@@ -38,7 +38,7 @@
       <nav class="sidebar-nav">
         <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav-item" active-class="nav-item--active"
           :exact="item.to === '/'" @click="mobileMenuOpen = false">
-          <component :is="CRMIcons[item.iconKey]" class="nav-icon-svg" aria-hidden="true" />
+          <Icon :name="item.iconKey" class="nav-icon-svg" aria-hidden="true" />
           <span v-if="!sidebarCollapsed" class="nav-label">{{ item.label }}</span>
           <!-- Tooltip เมื่อ collapsed -->
           <span v-if="sidebarCollapsed" class="nav-tooltip">{{ item.label }}</span>
@@ -48,8 +48,7 @@
       <!-- Sidebar Footer -->
       <div class="sidebar-footer">
         <button class="collapse-btn" @click="sidebarCollapsed = !sidebarCollapsed" title="Toggle sidebar">
-          <component :is="sidebarCollapsed ? CRMIcons.NextPage : CRMIcons.PrevPage" class="w-4 h-4"
-            aria-hidden="true" />
+          <Icon :name="sidebarCollapsed ? 'NextPage' : 'PrevPage'" class="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </aside>
@@ -77,13 +76,13 @@
         <div class="header-right">
           <!-- Search (hidden on small mobile) -->
           <div class="header-search">
-            <CRMIcons.Search class="search-icon-svg" aria-hidden="true" />
+            <Icon name="Search" class="search-icon-svg" aria-hidden="true" />
             <input type="text" placeholder="Search clients..." class="search-input" />
           </div>
 
           <!-- Notifications -->
           <button class="icon-btn" title="Notifications">
-            <CRMIcons.Bell class="w-4 h-4" aria-hidden="true" />
+            <Icon name="Bell" class="w-4 h-4" aria-hidden="true" />
             <span class="badge-dot" v-if="notificationCount > 0">{{ notificationCount }}</span>
           </button>
 
@@ -91,19 +90,49 @@
           <ClientOnly>
             <Button variant="outline" size="icon" class="theme-toggle"
               @click="colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'">
-              <CRMIcons.Sun v-if="colorMode.value === 'dark'" class="w-4 h-4" aria-hidden="true" />
-              <CRMIcons.Moon v-else class="w-4 h-4" aria-hidden="true" />
+              <Icon name="Sun" v-if="colorMode.value === 'dark'" class="w-4 h-4" aria-hidden="true" />
+              <Icon name="Moon" v-else class="w-4 h-4" aria-hidden="true" />
             </Button>
             <template #fallback>
               <Button variant="outline" size="icon" class="theme-toggle">
-                <CRMIcons.Spinner class="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Icon name="Spinner" class="w-4 h-4 animate-spin" aria-hidden="true" />
               </Button>
             </template>
           </ClientOnly>
 
-          <!-- User Avatar -->
-          <div class="user-avatar" title="Admin User">
-            <span>AU</span>
+          <!-- User Avatar Dropdown -->
+          <div class="user-menu-wrapper" ref="userMenuRef">
+            <button class="user-avatar" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen" title="User Menu">
+              <span v-if="user">{{ avatarInitials }}</span>
+              <span v-else>AU</span>
+            </button>
+            
+            <Transition name="dropdown-fade">
+              <div v-if="userMenuOpen" class="user-dropdown-menu">
+                <div class="dropdown-header">
+                  <p class="user-name">{{ user?.name || 'Admin User' }}</p>
+                  <p class="user-email">{{ user?.email || 'admin@wealth360.com' }}</p>
+                </div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-items">
+                  <button class="dropdown-item">
+                    <Icon name="User" class="w-4 h-4" aria-hidden="true" />
+                    My Profile
+                  </button>
+                  <button class="dropdown-item">
+                    <Icon name="Settings" class="w-4 h-4" aria-hidden="true" />
+                    Preferences
+                  </button>
+                </div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-items">
+                  <button class="dropdown-item text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10" @click="handleLogout">
+                    <Icon name="Logout" class="w-4 h-4" aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            </Transition>
           </div>
         </div>
       </header>
@@ -126,8 +155,9 @@
 </template>
 
 <script setup lang="ts">
+import { onClickOutside } from '@vueuse/core'
 import { NAV_ITEMS } from '@/shared/constants'
-import { CRMIcons } from '@/components/common/icons'
+
 
 const router = useRouter()
 const route = useRoute()
@@ -135,10 +165,26 @@ const colorMode = useColorMode()
 
 const sidebarCollapsed = ref(false)
 const mobileMenuOpen = ref(false)
+const userMenuOpen = ref(false)
 const notificationCount = ref(7)
 const loadingBar = ref()
+const userMenuRef = ref<HTMLElement | null>(null)
+
+const { user, avatarInitials, logout } = useAuth()
+
+onClickOutside(userMenuRef, () => {
+  if (userMenuOpen.value) {
+    userMenuOpen.value = false
+  }
+})
 
 const navItems = NAV_ITEMS
+
+// Handle logout click
+async function handleLogout() {
+  userMenuOpen.value = false
+  await logout()
+}
 
 // Close mobile menu on route change
 watch(() => route.path, () => {
@@ -607,26 +653,133 @@ const breadcrumbs = computed(() => {
   flex-shrink: 0;
 }
 
-/* User Avatar */
+/* User Avatar Dropdown */
+.user-menu-wrapper {
+  position: relative;
+}
+
 .user-avatar {
   width: 36px;
   height: 36px;
+  border: none;
   border-radius: 10px;
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: white;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);
+}
+
+.user-avatar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+}
+
+.user-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  z-index: 100;
+  overflow: hidden;
+  transform-origin: top right;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[class~="dark"] .user-dropdown-menu {
+    background: #0f172a;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.dropdown-header {
+  padding: 16px;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 2px;
+  @apply text-slate-900 dark:text-slate-100;
+}
+
+.user-email {
+  font-size: 12px;
+  margin: 0;
+  @apply text-slate-500 dark:text-slate-400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-divider {
+  height: 1px;
+  @apply bg-slate-100 dark:bg-slate-800;
+}
+
+.dropdown-items {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  @apply text-slate-700 dark:text-slate-300;
+}
+
+.dropdown-item:hover {
+  @apply bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100;
+}
+
+.dropdown-item svg {
+  opacity: 0.7;
+}
+
+.dropdown-item:hover svg {
+  opacity: 1;
+}
+
+.dropdown-fade-enter-active,
+.dropdown-fade-leave-active {
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dropdown-fade-enter-from,
+.dropdown-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
 }
 
 @media (max-width: 480px) {
   .user-avatar {
     width: 32px;
     height: 32px;
+    font-size: 12px;
   }
 }
 

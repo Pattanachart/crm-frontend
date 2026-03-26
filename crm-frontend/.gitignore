@@ -22,3 +22,7 @@ logs
 .env
 .env.*
 !.env.example
+
+# Documentation files (except README.md)
+*.md
+!README.md

@@ -4,7 +4,7 @@ import type { AxiosInstance, AxiosRequestConfig } from "axios";
 
 import axiosRetry from "axios-retry";
 
-import { AUTH_TOKEN_KEY } from "../constants/auth";
+
 
 import { ApiError } from "../errors/apiError";
 
@@ -101,6 +101,8 @@ export const createApiClient = (
     baseURL,
 
     timeout,
+
+    withCredentials: true, // 🔥 BFF Pattern: send/receive HttpOnly cookies cross-origin
   });
 
   // 1. Retry Logic (Enterprise Stability)
