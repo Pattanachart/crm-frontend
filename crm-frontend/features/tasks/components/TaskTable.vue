@@ -3,7 +3,7 @@
     <!-- ── Toolbar ──────────────────────────────────────── -->
     <div class="table-toolbar flex items-center gap-3 p-4 border-b border-slate-100 dark:border-slate-800/70 flex-wrap bg-slate-50/50 dark:bg-slate-900/30">
       <div class="search-box relative flex items-center group flex-1 min-w-[280px]">
-        <CRMIcons.Search class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
+        <Icon name="Search" class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
         <input 
           v-model="search" 
           type="text" 
@@ -25,7 +25,7 @@
 
       <div class="action-group ml-auto flex items-center gap-4">
         <button class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-500/20 active:scale-95 transition-all">
-          <CRMIcons.Add class="w-4 h-4" />
+          <Icon name="Add" class="w-4 h-4" />
           <span>New Task</span>
         </button>
       </div>
@@ -66,7 +66,7 @@
                 @click="toggleStatus(task)"
                 class="cursor-pointer transition-transform active:scale-90"
               >
-                <CRMIcons.Success v-if="task.status === 'Done'" class="w-5 h-5 text-emerald-500" />
+                <Icon name="Success" v-if="task.status === 'Done'" class="w-5 h-5 text-emerald-500" />
                 <div v-else class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 hover:border-indigo-500 transition-colors" />
               </span>
             </td>
@@ -88,10 +88,10 @@
             <td class="px-4 py-3.5">
               <div class="flex justify-center gap-2">
                 <button class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all">
-                  <CRMIcons.Edit class="w-4 h-4" />
+                  <Icon name="Edit" class="w-4 h-4" />
                 </button>
                 <button @click="confirmDelete(task.id)" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-all">
-                  <CRMIcons.Delete class="w-4 h-4" />
+                  <Icon name="Delete" class="w-4 h-4" />
                 </button>
               </div>
             </td>
@@ -104,7 +104,7 @@
 
 <script setup lang="ts">
 import { useTaskStore } from '../store/taskStore'
-import { CRMIcons } from '@/components/common/icons'
+
 import { formatRelative } from '@/shared/utils/formatDate'
 import type { Task, TaskPriority } from '../types'
 

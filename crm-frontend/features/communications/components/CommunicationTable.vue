@@ -3,7 +3,7 @@
     <!-- ── Toolbar ──────────────────────────────────────── -->
     <div class="table-toolbar flex items-center gap-3 p-4 border-b border-slate-100 dark:border-slate-800/70 flex-wrap bg-slate-50/50 dark:bg-slate-900/30">
       <div class="search-box relative flex items-center group flex-1 min-w-[280px]">
-        <CRMIcons.Search class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
+        <Icon name="Search" class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
         <input 
           v-model="search" 
           type="text" 
@@ -26,7 +26,7 @@
 
       <div class="action-group ml-auto flex items-center gap-4">
         <button class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-500/20 active:scale-95 transition-all">
-          <CRMIcons.Add class="w-4 h-4" />
+          <Icon name="Add" class="w-4 h-4" />
           <span>Log Interaction</span>
         </button>
       </div>
@@ -58,7 +58,7 @@
             <td class="px-4 py-3.5">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg flex items-center justify-center" :style="getTypeStyle(log.type)">
-                  <component :is="CRMIcons[log.type as keyof typeof CRMIcons] || CRMIcons.Note" class="w-4 h-4" />
+                  <Icon :name="(log.type in CRMIcons ? log.type : 'Note') as CRMIconKey" class="w-4 h-4" />
                 </div>
                 <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ log.type }}</span>
               </div>
@@ -81,7 +81,7 @@
             <td class="px-4 py-3.5">
               <div class="flex justify-center gap-2">
                 <button class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all">
-                  <CRMIcons.View class="w-4 h-4" />
+                  <Icon name="View" class="w-4 h-4" />
                 </button>
               </div>
             </td>
@@ -92,9 +92,11 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts"> 
+import { CRMIcons, type CRMIconKey } from '@/components/common/icons/crm-icons'
+
 import { useCommunicationStore } from '../store/communicationsStore'
-import { CRMIcons } from '@/components/common/icons'
+
 import { formatRelative } from '@/shared/utils/formatDate'
 import type { CommunicationType } from '../types'
 

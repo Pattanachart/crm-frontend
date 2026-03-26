@@ -3,7 +3,7 @@
     <!-- ── Toolbar ──────────────────────────────────────── -->
     <div class="table-toolbar flex items-center gap-3 p-4 border-b border-slate-100 dark:border-slate-800/70 flex-wrap bg-slate-50/50 dark:bg-slate-900/30">
       <div class="search-box relative flex items-center group flex-1 min-w-[280px]">
-        <CRMIcons.Search class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
+        <Icon name="Search" class="absolute left-3.5 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" aria-hidden="true" />
         <input 
           v-model="search" 
           type="text" 
@@ -104,7 +104,7 @@
 
 <script setup lang="ts">
 import { usePortfolioStore } from '../store/portfolioStore'
-import { CRMIcons } from '@/components/common/icons'
+
 import { formatAUM, formatNumber } from '@/shared/utils/formatCurrency'
 import type { AssetClass } from '../types'
 
